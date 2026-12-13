@@ -9,12 +9,12 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    try { localStorage.setItem('pll_site_lang', mode); } catch (_) {}
+    try { localStorage.setItem('blog_site_lang', mode); } catch (_) {}
   }
   buttons.forEach(btn => btn.addEventListener('click', () => setLang(btn.dataset.lang)));
-  let initial = 'bi';
+  let initial = 'en';
   try {
-    const saved = localStorage.getItem('pll_site_lang');
+    const saved = localStorage.getItem('blog_site_lang');
     if (saved === 'bi' || saved === 'zh' || saved === 'en') initial = saved;
   } catch (_) {}
   setLang(initial);

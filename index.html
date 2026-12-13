@@ -3,30 +3,87 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PLL 环路稳定性与时钟 Jitter 深度分析 · PLL Loop Stability &amp; Clock Jitter Analysis</title>
-  <meta name="description" content="Bilingual Analog & Mixed-Signal IC Design Notes: Clock Jitter Classification, Divide-by-2 Jitter Analysis, Type-II 3rd-Order CP-PLL Transfer Functions, Loop Stability, Pole-Zero Compensation, Phase Noise NTF, and Output RMS Jitter.">
+  <title>zhongbo1127 · 模拟与混合信号 IC 设计技术博客 · Analog &amp; Mixed-Signal IC Blog</title>
+  <meta name="description" content="Personal Analog & Mixed-Signal IC Design Technical Blog by zhongbo1127: PLL Loop Stability, Clock Jitter, DC/DC Buck/Boost Converters (PWM/PFM & State-Space), and 180 nm BCD LED48 Project.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <style>
+    .article-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+      text-decoration: none;
+      color: inherit;
+    }
+    .article-card:hover {
+      transform: translateY(-3px);
+      border-color: #2563eb;
+      box-shadow: 0 10px 24px rgba(30, 58, 138, 0.08);
+    }
+    .article-tag {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .tag-pll { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .tag-dcdc { background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }
+    .tag-led { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    .article-card h3 {
+      font-size: 18px;
+      color: #0f172a;
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+    .article-card p {
+      font-size: 13.8px;
+      color: #475569;
+      margin-bottom: 14px;
+    }
+    .article-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #2563eb;
+    }
+    .pdf-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 12px;
+    }
+    @media (max-width: 820px) { .pdf-list { grid-template-columns: 1fr; } }
+  </style>
   <script defer src="app.js"></script>
 </head>
 <body class="lang-bi">
 
-  <!-- Sticky Topbar -->
   <header class="topbar">
     <div class="container topbar-inner">
-      <a href="#top" class="brand">
+      <a href="index.html" class="brand">
         <span class="brand-dot" aria-hidden="true"></span>
-        <span>zhongbo1127 · Analog &amp; Mixed-Signal IC Notes</span>
+        <span>zhongbo1127 · Analog &amp; Mixed-Signal IC Blog</span>
       </a>
       <nav class="nav-links" aria-label="Primary">
-        <a href="#jitter-class"><span class="zh">Jitter 分类</span><span class="en">Jitter</span></a>
-        <a href="#div2"><span class="zh">二分频</span><span class="en">Div-by-2</span></a>
-        <a href="#pll-tf"><span class="zh">PLL 传函</span><span class="en">PLL TF</span></a>
-        <a href="#pll-stab"><span class="zh">稳定性与补偿</span><span class="en">Stability</span></a>
-        <a href="#pll-noise"><span class="zh">相噪与 Jitter</span><span class="en">Phase Noise</span></a>
-        <a href="#calc"><span class="zh">交互计算器</span><span class="en">Calculator</span></a>
+        <a href="#articles"><span class="zh">技术专题</span><span class="en">Articles</span></a>
+        <a href="pll-jitter.html"><span class="zh">PLL &amp; Jitter</span><span class="en">PLL &amp; Jitter</span></a>
+        <a href="dcdc.html"><span class="zh">DC/DC 开关电源</span><span class="en">DC/DC</span></a>
+        <a href="#pdfs"><span class="zh">PDF 下载库</span><span class="en">PDF Library</span></a>
         <a class="nav-pill" href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">LED48 ↗</a>
         <div class="lang-switch" role="group" aria-label="Language switcher">
           <button type="button" class="lang-btn active" data-lang="bi" aria-pressed="true">双语</button>
@@ -37,845 +94,130 @@
     </div>
   </header>
 
-  <!-- Hero -->
-  <section class="hero" id="top">
+  <section class="hero">
     <div class="container">
-      <div class="kicker">ANALOG / MIXED-SIGNAL IC · CLOCKING &amp; PLL REFERENCE</div>
+      <div class="kicker">ANALOG · MIXED-SIGNAL · POWER MANAGEMENT IC BLOG</div>
       <h1>
-        <span class="zh">PLL 环路稳定性与时钟 Jitter 深度技术笔记</span>
-        <span class="en">PLL Loop Stability &amp; Clock Jitter — Bilingual Technical Reference</span>
+        <span class="zh">模拟与混合信号 IC 设计技术分析博客</span>
+        <span class="en">Analog &amp; Mixed-Signal IC Design Technical Blog</span>
       </h1>
       <p class="hero-lead">
-        <span class="zh">系统梳理高速接口（SerDes）、时钟与锁相环（CP-PLL）及高速 ADC 采样系统中的 Jitter 分类体系、二分频对抖动的影响、Type-II 三阶电荷泵锁相环传递函数、零极点补偿策略、五大模块相位噪声整形（NTF）以及输出时钟 RMS Jitter 积分计算。</span>
-        <span class="en">A structured bilingual engineering reference covering clock jitter taxonomy, divide-by-2 jitter propagation, Type-II 3rd-order charge-pump PLL transfer functions, pole-zero compensation, five-source phase noise transfer functions (NTF), and output RMS jitter integration for SerDes, PLL, and high-speed ADC design.</span>
+        <span class="zh">记录模拟集成电路核心模块的系统级建模、稳定性补偿、噪声/抖动量化分析与硅前工程实践。每篇专题均提供中英双语对照、完整坐标单位矢量图、交互式工程计算器与可打印 A4 PDF。</span>
+        <span class="en">System-level modeling, loop stability &amp; compensation, noise/jitter analysis, and pre-silicon engineering notes for Analog, Clocking, and Power Management ICs — featuring bilingual text, unit-labeled vector diagrams, interactive calculators, and downloadable A4 PDFs.</span>
       </p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="pdfs/PLL_Loop_Stability_and_Jitter_Analysis.pdf" target="_blank">
-          <span class="zh">下载 PLL 稳定性与 Jitter PDF (4页) ↗</span>
-          <span class="en">Download PLL Stability &amp; Jitter PDF (4p) ↗</span>
+        <a class="btn btn-primary" href="pll-jitter.html">
+          <span class="zh">阅读 PLL &amp; Jitter 专题 →</span>
+          <span class="en">Read PLL &amp; Jitter →</span>
         </a>
-        <a class="btn" href="pdfs/Jitter_Classification.pdf" target="_blank">
-          <span class="zh">下载 Jitter 分类与二分频 PDF (3页) ↗</span>
-          <span class="en">Download Jitter &amp; Div-by-2 PDF (3p) ↗</span>
+        <a class="btn" href="dcdc.html">
+          <span class="zh">阅读 DC/DC 开关电源专题 →</span>
+          <span class="en">Read DC/DC Converter →</span>
         </a>
-        <a class="btn" href="#calc">
-          <span class="zh">打开交互式 Jitter 计算器 ↓</span>
-          <span class="en">Interactive PLL Jitter Estimator ↓</span>
+        <a class="btn" href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">
+          <span class="zh">探索 LED48 芯片项目 ↗</span>
+          <span class="en">Explore LED48 Die ↗</span>
         </a>
       </div>
     </div>
   </section>
 
   <main class="container">
+    <section id="articles" style="margin-bottom: 28px;">
+      <div class="grid-3">
+        <!-- Article 1: PLL & Jitter -->
+        <a class="article-card" href="pll-jitter.html">
+          <div>
+            <span class="article-tag tag-pll">CLOCKING &amp; PLL · 01</span>
+            <h3>
+              <span class="zh">PLL 环路稳定性与时钟 Jitter 深度分析</span>
+              <span class="en">PLL Loop Stability &amp; Clock Jitter Analysis</span>
+            </h3>
+            <p>
+              <span class="zh">系统拆解 Jitter 物理与时域分类、二分频对抖动与 DCD 的影响、Type-II 三阶 CP-PLL 传递函数与波特图补偿、五大模块相噪整形（NTF）及 RMS Jitter 积分，内置交互式计算器。</span>
+              <span class="en">Clock jitter taxonomy, divide-by-2 behavior, Type-II 3rd-order CP-PLL transfer functions, pole-zero compensation, five-source phase noise NTF, and interactive RMS jitter estimator.</span>
+            </p>
+          </div>
+          <div class="article-meta">
+            <span>7 SVGs · Interactive Calc</span>
+            <span>进入专题 →</span>
+          </div>
+        </a>
 
-    <!-- ==================== SECTION 1: JITTER CLASSIFICATION ==================== -->
-    <article class="section-card" id="jitter-class">
+        <!-- Article 2: DC/DC -->
+        <a class="article-card" href="dcdc.html">
+          <div>
+            <span class="article-tag tag-dcdc">POWER IC · 02</span>
+            <h3>
+              <span class="zh">DC/DC 开关电源（Buck/Boost）稳态、PWM/PFM 与稳定性</span>
+              <span class="en">DC/DC Buck/Boost: Steady-State, PWM/PFM &amp; Stability</span>
+            </h3>
+            <p>
+              <span class="zh">详解 Buck/Boost 占空比与纹波、PWM vs PFM 轻载效率、状态空间平均法、Boost RHP 零点带宽限制、Type-II/III 补偿与斜坡补偿，内置复频域 Buck/Boost 工程计算器。</span>
+              <span class="en">Buck/Boost DC ratios &amp; ripple, PWM vs. PFM light-load efficiency, State-Space Averaging, Boost RHP zero, Type-II/III &amp; slope compensation, plus an interactive Buck/Boost calculator.</span>
+            </p>
+          </div>
+          <div class="article-meta">
+            <span>7 SVGs · Buck/Boost Calc</span>
+            <span>进入专题 →</span>
+          </div>
+        </a>
+
+        <!-- Project 3: LED48 -->
+        <a class="article-card" href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">
+          <div>
+            <span class="article-tag tag-led">SILICON PROJECT · 180nm BCD</span>
+            <h3>
+              <span class="zh">LED48：48 通道 60 mA 混合信号 LED 驱动芯片</span>
+              <span class="en">LED48: 48-Channel Mixed-Signal LED Driver</span>
+            </h3>
+            <p>
+              <span class="zh">180 nm BCD 工艺、20 V LDMOS 故障检测、48 通道高精度恒流驱动。支持交互式 3D GDS 版图浏览、PWM 电流模型与完整 Spectre 仿真报告。</span>
+              <span class="en">48-channel, 60 mA, 20 V mixed-signal LED backlight driver in 180 nm BCD with interactive 3D GDS layout viewer, live PWM model, and Spectre verification report.</span>
+            </p>
+          </div>
+          <div class="article-meta">
+            <span>Interactive 3D GDS</span>
+            <span>访问项目 ↗</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- PDF Library -->
+    <section class="section-card" id="pdfs">
       <h2>
-        <span class="zh">一、 时钟 Jitter（抖动）的分类体系</span>
-        <span class="en">1. Clock Jitter Taxonomy &amp; Measurement Definitions</span>
+        <span class="zh">可打印技术 PDF 文档库</span>
+        <span class="en">Downloadable A4 Technical PDF Library</span>
       </h2>
-      <p class="intro-p">
-        <span class="zh">在 SerDes、时钟/PLL 与 ADC 领域，总抖动 <strong>TJ（Total Jitter）</strong>按物理成因分解为无界的<strong>随机抖动（RJ）</strong>与有界的<strong>确定性抖动（DJ）</strong>，在给定误码率（BER）下常采用双狄拉克（Dual-Dirac）模型合成：</span>
-        <span class="en">In SerDes, clocking/PLL, and ADC systems, <strong>Total Jitter (TJ)</strong> decomposes into unbounded <strong>Random Jitter (RJ)</strong> and bounded <strong>Deterministic Jitter (DJ)</strong>, commonly combined at a target Bit Error Rate (BER) via the Dual-Dirac model:</span>
-      </p>
-
-      <div class="formula-box">
-        <div class="formula-eq">TJ(BER) = DJ<sub>&delta;-&delta;</sub> + 2Q(BER) &middot; RJ<sub>rms</sub> &nbsp;&nbsp;[s]</div>
-        <div class="formula-vars">
-          <span class="zh"><strong>变量说明：</strong><b>TJ</b> [s]：给定误码率下的总峰峰值抖动；<b>DJ<sub>&delta;-&delta;</sub></b> [s]：双狄拉克等效确定性抖动峰峰值；<b>RJ<sub>rms</sub></b> [s]：高斯随机抖动均方根标准差 &sigma;；<b>Q(BER)</b> [无量纲]：高斯尾部分位数（如 BER = 10<sup>-12</sup> 时 2Q &approx; 14.07）。</span>
-          <span class="en"><strong>Variables:</strong> <b>TJ</b> [s]: peak-to-peak total jitter at target BER; <b>DJ<sub>&delta;-&delta;</sub></b> [s]: Dual-Dirac deterministic jitter separation; <b>RJ<sub>rms</sub></b> [s]: RMS standard deviation (&sigma;) of Gaussian random jitter; <b>Q(BER)</b> [dimensionless]: Q-factor (e.g., 2Q &approx; 14.07 at BER = 10<sup>-12</sup>).</span>
-        </div>
-      </div>
-
-      <!-- Jitter Tree SVG -->
-      <div class="diagram-box">
-        <svg viewBox="0 0 680 185" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
-          <g stroke="#94a3b8" stroke-width="1.6" fill="none">
-            <path d="M 340 34 L 340 48 L 130 48 L 130 62" />
-            <path d="M 340 48 L 475 48 L 475 62" />
-            <path d="M 475 94 L 475 108 L 315 108 L 315 120" />
-            <path d="M 475 108 L 475 120" />
-            <path d="M 475 108 L 605 108 L 605 120" />
-            <path d="M 605 150 L 605 158 L 545 158 L 545 164" />
-            <path d="M 605 158 L 645 158 L 645 164" />
-          </g>
-          <rect x="245" y="4" width="190" height="30" rx="5" fill="#1e3a8a" />
-          <text x="340" y="23" text-anchor="middle" fill="#ffffff" font-size="11.2" font-weight="700">Total Jitter (TJ · 总抖动)</text>
-
-          <rect x="20" y="62" width="220" height="32" rx="5" fill="#0284c7" />
-          <text x="130" y="77" text-anchor="middle" fill="#ffffff" font-size="10.2" font-weight="700">Random Jitter (RJ · 随机抖动)</text>
-          <text x="130" y="89" text-anchor="middle" fill="#e0f2fe" font-size="8.2">Unbounded · Gaussian · RMS</text>
-
-          <rect x="350" y="62" width="250" height="32" rx="5" fill="#d97706" />
-          <text x="475" y="77" text-anchor="middle" fill="#ffffff" font-size="10.2" font-weight="700">Deterministic Jitter (DJ · 确定性抖动)</text>
-          <text x="475" y="89" text-anchor="middle" fill="#fef3c7" font-size="8.2">Bounded · Non-Gaussian · pk-pk</text>
-
-          <rect x="245" y="120" width="140" height="30" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.3" />
-          <text x="315" y="134" text-anchor="middle" fill="#92400e" font-size="9.3" font-weight="700">PJ / SJ</text>
-          <text x="315" y="145" text-anchor="middle" fill="#78350f" font-size="8">Periodic · 周期性抖动</text>
-
-          <rect x="400" y="120" width="145" height="30" rx="4" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.3" />
-          <text x="472" y="134" text-anchor="middle" fill="#92400e" font-size="9.3" font-weight="700">BUJ</text>
-          <text x="472" y="145" text-anchor="middle" fill="#78350f" font-size="8">Bounded Uncorrelated</text>
-
-          <rect x="558" y="120" width="110" height="30" rx="4" fill="#fef3c7" stroke="#d97706" stroke-width="1.3" />
-          <text x="613" y="134" text-anchor="middle" fill="#92400e" font-size="9.3" font-weight="700">DDJ</text>
-          <text x="613" y="145" text-anchor="middle" fill="#78350f" font-size="8">Data-Dependent</text>
-
-          <rect x="496" y="164" width="96" height="19" rx="3" fill="#ffffff" stroke="#d97706" stroke-width="1.1" />
-          <text x="544" y="177" text-anchor="middle" fill="#92400e" font-size="8.2" font-weight="600">ISI (码间干扰)</text>
-          <rect x="598" y="164" width="80" height="19" rx="3" fill="#ffffff" stroke="#d97706" stroke-width="1.1" />
-          <text x="638" y="177" text-anchor="middle" fill="#92400e" font-size="8.2" font-weight="600">DCD (占空比)</text>
-        </svg>
-        <div class="fig-cap">
-          <span class="zh">图 1a：Jitter 物理成因分解树（TJ = RJ + DJ）</span>
-          <span class="en">Fig. 1a: Jitter decomposition hierarchy by physical origin (TJ = RJ + DJ)</span>
-        </div>
-      </div>
-
-      <!-- Physical Origin Distribution SVG -->
-      <div class="diagram-box">
-        <svg viewBox="0 0 696 196" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
-          <text x="14" y="16" font-size="10" font-weight="700" fill="#1e3a8a">Edge Crossing Distributions: RJ (Gaussian) · DCD (Duty-Cycle) · Dual-Dirac TJ [Time axis: ps]</text>
-          <rect x="12" y="26" width="212" height="162" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <text x="118" y="43" font-size="9" font-weight="700" fill="#0369a1" text-anchor="middle">① RJ · 随机抖动 (Gaussian)</text>
-          <g stroke="#94a3b8" stroke-width="1" opacity="0.55">
-            <line x1="60" y1="104" x2="100" y2="56"/><line x1="70" y1="104" x2="110" y2="56"/>
-            <line x1="80" y1="104" x2="120" y2="56"/><line x1="90" y1="104" x2="130" y2="56"/>
-            <line x1="100" y1="104" x2="140" y2="56"/><line x1="110" y1="104" x2="150" y2="56"/>
-            <line x1="120" y1="104" x2="160" y2="56"/>
-          </g>
-          <line x1="98" y1="104" x2="138" y2="56" stroke="#0284c7" stroke-width="2.2"/>
-          <line x1="30" y1="80" x2="206" y2="80" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/>
-          <line x1="36" y1="158" x2="200" y2="158" stroke="#94a3b8" stroke-width="1"/>
-          <path d="M 46,158 C 73,158 90,152 102,132 C 110,119 114,114 118,114 C 122,114 126,119 134,132 C 146,152 163,158 190,158 Z" fill="#bae6fd" stroke="#0284c7" stroke-width="1.6"/>
-          <line x1="118" y1="112" x2="118" y2="158" stroke="#0369a1" stroke-width="1" stroke-dasharray="2,2"/>
-          <text x="118" y="172" font-size="8" font-weight="600" fill="#0369a1" text-anchor="middle">Unbounded · σ = RJ_rms [ps]</text>
-          <text x="118" y="183" font-size="7.4" fill="#64748b" text-anchor="middle">Thermal / Shot / 1/f Noise</text>
-
-          <rect x="242" y="26" width="212" height="162" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <text x="348" y="43" font-size="9" font-weight="700" fill="#b45309" text-anchor="middle">② DCD · 占空比失真 (Bounded)</text>
-          <polyline fill="none" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4,3"
-            points="260,108 280,108 280,66 340,66 340,108 400,108 400,66 436,66"/>
-          <polyline fill="none" stroke="#d97706" stroke-width="2.2"
-            points="260,108 280,108 280,66 358,66 358,108 400,108 400,66 436,66"/>
-          <rect x="340" y="66" width="18" height="42" fill="#fef3c7" opacity="0.9"/>
-          <line x1="340" y1="66" x2="340" y2="108" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,2"/>
-          <line x1="358" y1="66" x2="358" y2="108" stroke="#d97706" stroke-width="2"/>
-          <line x1="280" y1="124" x2="358" y2="124" stroke="#d97706" stroke-width="1.2"/>
-          <text x="319" y="136" font-size="7.8" font-weight="700" fill="#b45309" text-anchor="middle">High &gt; 50%</text>
-          <line x1="358" y1="124" x2="400" y2="124" stroke="#64748b" stroke-width="1.2"/>
-          <text x="382" y="136" font-size="7.8" fill="#475569" text-anchor="middle">&lt; 50%</text>
-          <text x="349" y="60" font-size="8" font-weight="700" fill="#dc2626" text-anchor="middle">DCD</text>
-          <text x="348" y="166" font-size="8" font-weight="600" fill="#b45309" text-anchor="middle">Bimodal · Rise/Fall Asymmetry</text>
-          <text x="348" y="179" font-size="7.4" fill="#64748b" text-anchor="middle">Removed by rising-edge ÷2 divider</text>
-
-          <rect x="472" y="26" width="212" height="162" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <text x="578" y="43" font-size="9" font-weight="700" fill="#1e3a8a" text-anchor="middle">③ TJ · 双狄拉克合成 (Dual-Dirac)</text>
-          <line x1="486" y1="140" x2="670" y2="140" stroke="#94a3b8" stroke-width="1.1"/>
-          <path d="M 496,140 C 514,140 526,130 536,100 C 541,84 545,78 548,78 C 551,78 556,84 563,102 C 570,116 575,120 578,120 C 581,120 586,116 593,102 C 600,84 605,78 608,78 C 611,78 615,84 620,100 C 630,130 642,140 660,140 Z"
-                fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
-          <line x1="548" y1="64" x2="548" y2="140" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3,2"/>
-          <line x1="608" y1="64" x2="608" y2="140" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3,2"/>
-          <line x1="550" y1="68" x2="606" y2="68" stroke="#d97706" stroke-width="1.4"/>
-          <polygon points="550,68 556,65 556,71" fill="#d97706"/>
-          <polygon points="606,68 600,65 600,71" fill="#d97706"/>
-          <text x="578" y="63" font-size="8" font-weight="700" fill="#b45309" text-anchor="middle">DJ(δ-δ)</text>
-          <line x1="502" y1="150" x2="546" y2="150" stroke="#0284c7" stroke-width="1.3"/>
-          <text x="524" y="162" font-size="7.5" font-weight="600" fill="#0369a1" text-anchor="middle">Q·RJ</text>
-          <line x1="610" y1="150" x2="654" y2="150" stroke="#0284c7" stroke-width="1.3"/>
-          <text x="632" y="162" font-size="7.5" font-weight="600" fill="#0369a1" text-anchor="middle">Q·RJ</text>
-          <line x1="502" y1="173" x2="654" y2="173" stroke="#1e3a8a" stroke-width="1.4"/>
-          <polygon points="502,173 508,170 508,176" fill="#1e3a8a"/>
-          <polygon points="654,173 648,170 648,176" fill="#1e3a8a"/>
-          <rect x="528" y="165" width="100" height="15" fill="#ffffff"/>
-          <text x="578" y="176" font-size="8.2" font-weight="700" fill="#1e3a8a" text-anchor="middle">TJ = DJ + 2Q·RJ</text>
-        </svg>
-        <div class="fig-cap">
-          <span class="zh">图 1b：时钟边沿过零点统计分布（RJ 高斯分布、DCD 占空比失真、双狄拉克总抖动模型）</span>
-          <span class="en">Fig. 1b: Edge-crossing PDFs — Gaussian RJ, bounded DCD, and Dual-Dirac TJ convolution</span>
-        </div>
-      </div>
-
-      <h3>
-        <span class="zh">时域测量抖动定义（时钟波形对照）</span>
-        <span class="en">Time-Domain Jitter Measurements (Clock Waveform Comparison)</span>
-      </h3>
-
-      <!-- Time-Domain Clock Waveform SVG -->
-      <div class="diagram-box">
-        <svg viewBox="0 0 696 226" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
-          <text x="14" y="17" font-size="10" font-weight="700" fill="#1e3a8a">Ideal vs. Jittered Clock Waveform (Horizontal Axis: Time t [s / UI])</text>
-          <g stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="4,3">
-            <line x1="98" y1="32" x2="98" y2="202"/><line x1="228" y1="32" x2="228" y2="202"/>
-            <line x1="358" y1="32" x2="358" y2="202"/><line x1="488" y1="32" x2="488" y2="202"/>
-            <line x1="618" y1="32" x2="618" y2="202"/>
-          </g>
-          <g font-size="8.5" fill="#64748b" text-anchor="middle">
-            <text x="98" y="216">0</text><text x="228" y="216">T₀</text>
-            <text x="358" y="216">2T₀</text><text x="488" y="216">3T₀</text>
-            <text x="618" y="216">4T₀</text>
-          </g>
-          <text x="14" y="61" font-size="9" font-weight="700" fill="#475569">Ideal 理想</text>
-          <text x="14" y="73" font-size="7.8" fill="#64748b">(Period T₀)</text>
-          <polyline fill="none" stroke="#64748b" stroke-width="1.8"
-            points="78,73 98,73 98,43 163,43 163,73 228,73 228,43 293,43 293,73 358,73 358,43 423,43 423,73 488,73 488,43 553,43 553,73 618,73 618,43 668,43"/>
-          <g stroke="#64748b" stroke-width="1">
-            <line x1="100" y1="35" x2="226" y2="35"/>
-            <polygon points="100,35 106,32 106,38" fill="#64748b"/>
-            <polygon points="226,35 220,32 220,38" fill="#64748b"/>
-          </g>
-          <rect x="144" y="27" width="38" height="14" fill="#f8fafc"/>
-          <text x="163" y="37.5" font-size="8.5" font-weight="600" fill="#475569" text-anchor="middle">T₀</text>
-
-          <text x="14" y="126" font-size="9" font-weight="700" fill="#1d4ed8">Actual 实际</text>
-          <text x="14" y="138" font-size="7.8" fill="#2563eb">(w/ Jitter)</text>
-          <rect x="228" y="103" width="16" height="50" fill="#fee2e2" opacity="0.85"/>
-          <rect x="344" y="103" width="14" height="50" fill="#fee2e2" opacity="0.85"/>
-          <rect x="488" y="103" width="18" height="50" fill="#fee2e2" opacity="0.85"/>
-          <rect x="610" y="103" width="8" height="50" fill="#fee2e2" opacity="0.85"/>
-          <polyline fill="none" stroke="#2563eb" stroke-width="2.2"
-            points="78,145 98,145 98,111 171,111 171,145 244,145 244,111 294,111 294,145 344,145 344,111 425,111 425,145 506,145 506,111 558,111 558,145 610,145 610,111 668,111"/>
-          <g stroke="#dc2626" stroke-width="1.2">
-            <line x1="228" y1="99" x2="244" y2="99"/>
-            <line x1="344" y1="99" x2="358" y2="99"/>
-            <line x1="488" y1="99" x2="506" y2="99"/>
-          </g>
-          <text x="236" y="93" font-size="8.2" font-weight="700" fill="#dc2626" text-anchor="middle">TIE₁</text>
-          <text x="351" y="93" font-size="8.2" font-weight="700" fill="#dc2626" text-anchor="middle">TIE₂</text>
-          <text x="497" y="93" font-size="8.2" font-weight="700" fill="#dc2626" text-anchor="middle">TIE₃</text>
-
-          <g stroke="#0f766e" stroke-width="1.2">
-            <line x1="100" y1="160" x2="242" y2="160"/>
-            <polygon points="100,160 106,157 106,163" fill="#0f766e"/>
-            <polygon points="242,160 236,157 236,163" fill="#0f766e"/>
-          </g>
-          <rect x="121" y="152" width="100" height="15" fill="#f8fafc"/>
-          <text x="171" y="163" font-size="8.3" font-weight="700" fill="#0f766e" text-anchor="middle">T₁ (Jper = T₁ - T₀)</text>
-
-          <g stroke="#d97706" stroke-width="1.2">
-            <line x1="246" y1="160" x2="342" y2="160"/>
-            <polygon points="246,160 252,157 252,163" fill="#d97706"/>
-            <polygon points="342,160 336,157 336,163" fill="#d97706"/>
-          </g>
-          <rect x="280" y="152" width="28" height="15" fill="#f8fafc"/>
-          <text x="294" y="163" font-size="8.5" font-weight="700" fill="#b45309" text-anchor="middle">T₂</text>
-
-          <rect x="190" y="173" width="144" height="17" rx="3" fill="#fef3c7" stroke="#f59e0b" stroke-width="0.9"/>
-          <text x="262" y="184.5" font-size="8" font-weight="700" fill="#92400e" text-anchor="middle">Cycle-to-Cycle Jcc = T₂ - T₁</text>
-
-          <g stroke="#7c3aed" stroke-width="1.2">
-            <line x1="100" y1="197" x2="504" y2="197"/>
-            <polygon points="100,197 106,194 106,200" fill="#7c3aed"/>
-            <polygon points="504,197 498,194 498,200" fill="#7c3aed"/>
-          </g>
-          <rect x="352" y="188" width="148" height="16" rx="3" fill="#f5f3ff" stroke="#8b5cf6" stroke-width="0.9"/>
-          <text x="426" y="199" font-size="8" font-weight="700" fill="#6d28d9" text-anchor="middle">N-Cycle Jacc = t₃ - 3T₀</text>
-        </svg>
-        <div class="fig-cap">
-          <span class="zh">图 2：理想参考时钟与实际含抖动时钟波形对比（TIE / Period / Cycle-to-Cycle / N-Cycle 抖动定义）</span>
-          <span class="en">Fig. 2: Time-domain jitter definitions comparing an ideal reference clock against a jittered clock</span>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th><span class="zh">抖动指标</span><span class="en">Metric</span></th>
-              <th><span class="zh">数学定义 [单位: s]</span><span class="en">Definition [s]</span></th>
-              <th><span class="zh">核心应用场景</span><span class="en">Primary Application</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="col-bold"><span class="zh">周期抖动</span><span class="en">Period Jitter (J<sub>per</sub>)</span></td>
-              <td class="col-math">T<sub>n</sub> &minus; T<sub>avg</sub></td>
-              <td><span class="zh">数字电路建立时间（Setup Time）余量评估</span><span class="en">Digital synchronous setup-time margin analysis</span></td>
-            </tr>
-            <tr>
-              <td class="col-bold"><span class="zh">周期间抖动</span><span class="en">Cycle-to-Cycle (J<sub>cc</sub>)</span></td>
-              <td class="col-math">T<sub>n+1</sub> &minus; T<sub>n</sub></td>
-              <td><span class="zh">瞬时频率突变、扩频时钟（SSC）及动态负载稳定性</span><span class="en">Instantaneous frequency jumps, SSC, dynamic supply stability</span></td>
-            </tr>
-            <tr>
-              <td class="col-bold"><span class="zh">长期/累积抖动</span><span class="en">N-Cycle / Long-Term (J<sub>acc</sub>)</span></td>
-              <td class="col-math">t<sub>N</sub> &minus; N &middot; T<sub>avg</sub></td>
-              <td><span class="zh">通信帧同步、图像行场同步、长周期定时</span><span class="en">Frame synchronization, video timing, long-interval gating</span></td>
-            </tr>
-            <tr>
-              <td class="col-bold"><span class="zh">时间间隔误差</span><span class="en">TIE (Time Interval Error)</span></td>
-              <td class="col-math">t<sub>n</sub> &minus; n &middot; T<sub>ideal</sub></td>
-              <td><span class="zh">SerDes CDR 恢复、高速通信眼图分析</span><span class="en">SerDes CDR tracking, high-speed eye-diagram analysis</span></td>
-            </tr>
-            <tr>
-              <td class="col-bold"><span class="zh">相位抖动</span><span class="en">RMS Phase Jitter</span></td>
-              <td class="col-math">&radic;(2&int;<sub>f<sub>1</sub></sub><sup>f<sub>2</sub></sup> 10<sup>L(f)/10</sup>df) / (2&pi;f<sub>out</sub>)</td>
-              <td><span class="zh">SerDes 参考时钟、射频本振、高速 ADC 采样时钟（孔径抖动）</span><span class="en">SerDes refclk, RF LO, high-speed ADC aperture jitter</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="grid-2">
+      <div class="pdf-list">
         <div class="card blue">
-          <div class="card-title"><span class="zh">ITU-T 频域划分：Jitter (&ge; 10 Hz) vs Wander (&lt; 10 Hz)</span><span class="en">ITU-T Frequency Split: Jitter (&ge; 10 Hz) vs. Wander (&lt; 10 Hz)</span></div>
-          <p><span class="zh">相位偏移频率 &ge; 10 Hz 的快速变化称为 <b>Jitter（抖动）</b>，多由电路噪声、电源纹波、串扰引起；&lt; 10 Hz 的慢速变化称为 <b>Wander（漂移）</b>，多由温度慢变与晶振老化引起。</span>
-          <span class="en">Phase variations at &ge; 10 Hz are classified as <b>Jitter</b> (circuit noise, supply ripple, crosstalk), while slow variations &lt; 10 Hz are classified as <b>Wander</b> (thermal drift, crystal aging).</span></p>
+          <div class="card-title"><span class="zh">PLL 环路稳定性与 Jitter 深度分析</span><span class="en">PLL Stability &amp; Jitter (4 Pages)</span></div>
+          <p><span class="zh">CP-PLL 传函、波特图、五大模块 NTF 与 2.4 GHz 算例。</span><span class="en">CP-PLL TF, Bode plots, 5-source NTF &amp; 2.4 GHz example.</span></p>
+          <a class="btn" style="margin-top:10px;padding:6px 12px;font-size:12.5px;" href="pdfs/PLL_Loop_Stability_and_Jitter_Analysis.pdf" target="_blank">下载 PDF ↗</a>
         </div>
         <div class="card teal">
-          <div class="card-title"><span class="zh">ADC 孔径抖动与 SNR 理论上限</span><span class="en">ADC Aperture Jitter &amp; SNR Ceiling</span></div>
-          <p><span class="zh">采样时钟的高频随机相位抖动直接限制高频输入信号 f<sub>in</sub> [Hz] 下的最大信噪比：<b>SNR<sub>jitter</sub> = &minus;20 log<sub>10</sub>(2&pi; f<sub>in</sub> t<sub>j,rms</sub>) [dB]</b>。</span>
-          <span class="en">High-frequency random edge jitter limits achievable SNR for a full-scale sine wave at f<sub>in</sub> [Hz]: <b>SNR<sub>jitter</sub> = &minus;20 log<sub>10</sub>(2&pi; f<sub>in</sub> t<sub>j,rms</sub>) [dB]</b>.</span></p>
-        </div>
-      </div>
-    </article>
-
-    <!-- ==================== SECTION 2: DIVIDE-BY-2 ==================== -->
-    <article class="section-card" id="div2">
-      <h2>
-        <span class="zh">二、 时钟二分频对 Jitter 的影响分析</span>
-        <span class="en">2. Impact of a Divide-by-2 Frequency Divider on Clock Jitter</span>
-      </h2>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th><span class="zh">指标</span><span class="en">Metric</span></th>
-              <th><span class="zh">理想二分频后变化</span><span class="en">Ideal ÷2 Effect</span></th>
-              <th><span class="zh">物理机制</span><span class="en">Physical Mechanism</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="col-bold"><span class="zh">绝对时间抖动 (TIE / RMS, ps)</span><span class="en">Absolute Time Jitter [ps]</span></td>
-              <td style="color:#1d4ed8;font-weight:700;"><span class="zh">基本不变</span><span class="en">Unchanged</span></td>
-              <td><span class="zh">上升沿触发分频器每 2 个上升沿抽取 1 个，时间误差直接传递；频域中 &phi;<sub>rms</sub> 与 f 同时减半，t<sub>j,rms</sub> = &phi;<sub>rms</sub>/(2&pi;f) 保持不变</span><span class="en">Rising-edge DFF decimates input edges by 2, passing &Delta;t directly; in frequency domain both &phi;<sub>rms</sub> and f halve, leaving t<sub>j,rms</sub> = &phi;<sub>rms</sub>/(2&pi;f) unchanged.</span></td>
-            </tr>
-            <tr>
-              <td class="col-bold"><span class="zh">相对抖动 (UI)</span><span class="en">Relative Jitter [UI]</span></td>
-              <td style="color:#0f766e;font-weight:700;"><span class="zh">减半 (&times; 1/2)</span><span class="en">Halved (&times; 1/2)</span></td>
-              <td><span class="zh">绝对时间抖动（ps）不变，输出周期 T<sub>out</sub> = 2T<sub>in</sub> 翻倍</span><span class="en">Absolute time jitter [ps] is unchanged while clock period doubles.</span></td>
-            </tr>
-            <tr>
-              <td class="col-bold"><span class="zh">相位噪声 L(f) [dBc/Hz]</span><span class="en">Phase Noise L(f) [dBc/Hz]</span></td>
-              <td style="color:#0f766e;font-weight:700;"><span class="zh">理想下降 6 dB</span><span class="en">&minus;6 dB (ideal)</span></td>
-              <td><span class="zh">&Delta;&phi;<sub>out</sub> = &Delta;&phi;<sub>in</sub>/2，相位噪声功率降为 1/4（&minus;20 log<sub>10</sub>2 &approx; &minus;6 dB）</span><span class="en">Phase error halves, reducing power spectral density by 1/4 (&minus;6 dB).</span></td>
-            </tr>
-            <tr>
-              <td class="col-bold"><span class="zh">占空比失真 (DCD)</span><span class="en">Duty-Cycle Distortion</span></td>
-              <td style="color:#0f766e;font-weight:700;"><span class="zh">消除（恢复 50%）</span><span class="en">Eliminated (50%)</span></td>
-              <td><span class="zh">仅响应输入上升沿，完全忽略输入下降沿偏移（工程常用“先倍频再二分频”的依据）</span><span class="en">Sensitive only to rising edges; input falling-edge offset is ignored.</span></td>
-            </tr>
-            <tr>
-              <td class="col-bold"><span class="zh">周期抖动 (Period Jitter, ps)</span><span class="en">Period Jitter [ps]</span></td>
-              <td style="color:#b45309;font-weight:700;"><span class="zh">不变 或 &times; &radic;2</span><span class="en">Same or &times; &radic;2</span></td>
-              <td><span class="zh">白相位噪声主导时不变；自由振荡 VCO 的 1/f<sup>2</sup> 随机游走噪声主导时增大为 &radic;2 倍</span><span class="en">Unchanged for white phase noise; scales by &radic;2 for free-running VCO 1/f<sup>2</sup> random-walk noise.</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="callout teal">
-        <span class="zh"><strong>实际电路非理想效应：</strong>真实 CMOS/CML 分频器存在 ① 自身加性噪声（t<sub>j,out</sub> = &radic;(t<sub>j,in</sub><sup>2</sup> + t<sub>j,div</sub><sup>2</sup>)）、② 宽带高频白噪底采样折叠（远端噪底仅降 ~3 dB 而非 6 dB）、③ 电源噪声耦合（PSIJ），因此<strong>实际二分频后绝对时间抖动（ps）通常会略微增加</strong>。</span>
-        <span class="en"><strong>Real Divider Non-Idealities:</strong> Practical CMOS/CML dividers add (1) intrinsic additive jitter (RSS sum), (2) broadband white-noise folding/aliasing (far-out floor drops ~3 dB instead of 6 dB), and (3) power-supply-induced jitter (PSIJ) — causing absolute time jitter [ps] to increase slightly in real silicon.</span>
-      </div>
-    </article>
-
-    <!-- ==================== SECTION 3: CP-PLL TRANSFER FUNCTIONS ==================== -->
-    <article class="section-card" id="pll-tf">
-      <h2>
-        <span class="zh">三、 Type-II 三阶 CP-PLL 系统架构与各模块传递函数</span>
-        <span class="en">3. Type-II 3rd-Order CP-PLL Architecture &amp; Transfer Functions</span>
-      </h2>
-
-      <!-- Figure 3: CP-PLL Block Diagram -->
-      <div class="diagram-box">
-        <svg viewBox="0 0 700 178" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
-          <defs>
-            <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
-            </marker>
-          </defs>
-          <line x1="12" y1="62" x2="72" y2="62" stroke="#334155" stroke-width="1.6" marker-end="url(#arr)"/>
-          <text x="40" y="53" font-size="8.8" font-weight="700" fill="#1e3a8a" text-anchor="middle">φ_ref(s)</text>
-          <text x="40" y="75" font-size="7.5" fill="#64748b" text-anchor="middle">[rad]</text>
-
-          <circle cx="88" cy="62" r="14" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.8"/>
-          <text x="82" y="59" font-size="9.5" font-weight="700" fill="#1e3a8a">+</text>
-          <text x="85" y="73" font-size="10.5" font-weight="700" fill="#dc2626">-</text>
-
-          <line x1="102" y1="62" x2="152" y2="62" stroke="#334155" stroke-width="1.6" marker-end="url(#arr)"/>
-          <text x="127" y="53" font-size="8.5" font-weight="700" fill="#0f172a" text-anchor="middle">φ_e(s)</text>
-          <text x="127" y="75" font-size="7.3" fill="#64748b" text-anchor="middle">[rad]</text>
-
-          <rect x="154" y="34" width="114" height="56" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
-          <text x="211" y="51" font-size="8.6" font-weight="700" fill="#1e3a8a" text-anchor="middle">PFD + Charge Pump</text>
-          <text x="211" y="66" font-size="9.3" font-weight="700" fill="#0f172a" text-anchor="middle" font-family="Cambria Math, serif">K_PD = I_CP / (2π)</text>
-          <text x="211" y="81" font-size="7.4" fill="#475569" text-anchor="middle">Unit: [A/rad]</text>
-
-          <line x1="268" y1="62" x2="318" y2="62" stroke="#334155" stroke-width="1.6" marker-end="url(#arr)"/>
-          <text x="293" y="53" font-size="8.5" font-weight="700" fill="#0f172a" text-anchor="middle">I_out(s)</text>
-          <text x="293" y="75" font-size="7.3" fill="#64748b" text-anchor="middle">[A]</text>
-
-          <rect x="320" y="34" width="128" height="56" rx="5" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
-          <text x="384" y="51" font-size="8.6" font-weight="700" fill="#0f766e" text-anchor="middle">Loop Filter (LPF)</text>
-          <text x="384" y="66" font-size="9.3" font-weight="700" fill="#0f172a" text-anchor="middle" font-family="Cambria Math, serif">Z_LF(s)</text>
-          <text x="384" y="81" font-size="7.4" fill="#475569" text-anchor="middle">Unit: [Ω = V/A]</text>
-
-          <line x1="448" y1="62" x2="498" y2="62" stroke="#334155" stroke-width="1.6" marker-end="url(#arr)"/>
-          <text x="473" y="53" font-size="8.5" font-weight="700" fill="#0f172a" text-anchor="middle">V_ctrl(s)</text>
-          <text x="473" y="75" font-size="7.3" fill="#64748b" text-anchor="middle">[V]</text>
-
-          <rect x="500" y="34" width="118" height="56" rx="5" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
-          <text x="559" y="51" font-size="8.6" font-weight="700" fill="#b45309" text-anchor="middle">VCO</text>
-          <text x="559" y="66" font-size="9.3" font-weight="700" fill="#0f172a" text-anchor="middle" font-family="Cambria Math, serif">H_VCO(s) = K_VCO / s</text>
-          <text x="559" y="81" font-size="7.4" fill="#475569" text-anchor="middle">Unit: [rad/V]</text>
-
-          <line x1="618" y1="62" x2="686" y2="62" stroke="#334155" stroke-width="1.6" marker-end="url(#arr)"/>
-          <text x="656" y="53" font-size="8.8" font-weight="700" fill="#1e3a8a" text-anchor="middle">φ_out(s)</text>
-          <text x="656" y="75" font-size="7.5" fill="#64748b" text-anchor="middle">[rad]</text>
-
-          <circle cx="642" cy="62" r="3" fill="#1e3a8a"/>
-          <path d="M 642 62 L 642 142 L 424 142" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arr)"/>
-
-          <rect x="304" y="116" width="118" height="50" rx="5" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
-          <text x="363" y="133" font-size="8.6" font-weight="700" fill="#6d28d9" text-anchor="middle">Feedback Divider</text>
-          <text x="363" y="148" font-size="9.3" font-weight="700" fill="#0f172a" text-anchor="middle" font-family="Cambria Math, serif">H_div(s) = 1 / N</text>
-          <text x="363" y="160" font-size="7.4" fill="#475569" text-anchor="middle">Dimensionless (Ratio N)</text>
-
-          <path d="M 304 142 L 88 142 L 88 78" fill="none" stroke="#334155" stroke-width="1.6" marker-end="url(#arr)"/>
-          <text x="195" y="135" font-size="8.5" font-weight="700" fill="#6d28d9" text-anchor="middle">φ_fb(s) = φ_out(s) / N  [rad]</text>
-        </svg>
-        <div class="fig-cap">
-          <span class="zh">图 3：Type-II 三阶电荷泵锁相环（CP-PLL）相位域线性化模型（含节点信号及物理单位）</span>
-          <span class="en">Fig. 3: Linearized phase-domain s-model of a Type-II 3rd-order CP-PLL with signal units</span>
-        </div>
-      </div>
-
-      <div class="formula-box">
-        <div class="formula-eq">
-          T(s) = K<sub>PD</sub> &middot; Z<sub>LF</sub>(s) &middot; H<sub>VCO</sub>(s) &middot; H<sub>div</sub>(s) =
-          <span class="frac"><span class="num">I<sub>CP</sub> K<sub>VCO</sub></span><span class="den">2&pi; N (C<sub>1</sub> + C<sub>2</sub>)</span></span>
-          &middot;
-          <span class="frac"><span class="num">1 + s / &omega;<sub>z</sub></span><span class="den">s<sup>2</sup> (1 + s / &omega;<sub>p3</sub>)</span></span>
-        </div>
-        <div class="formula-vars">
-          <span class="zh"><strong>变量说明：</strong><b>T(s)</b> [无量纲]：开环环路增益；<b>I<sub>CP</sub></b> [A]：电荷泵电流；<b>K<sub>VCO</sub></b> [rad/(s&middot;V)]：VCO 压控增益；<b>N</b> [无量纲]：分频比；<b>R<sub>1</sub></b> [&Omega;]、<b>C<sub>1</sub>, C<sub>2</sub></b> [F]：二阶无源滤波器元件（C<sub>eq</sub> = C<sub>1</sub>C<sub>2</sub>/(C<sub>1</sub>+C<sub>2</sub>)）；<b>&omega;<sub>z</sub> = 1/(R<sub>1</sub>C<sub>1</sub>)</b> [rad/s]：稳定化零点；<b>&omega;<sub>p3</sub> = 1/(R<sub>1</sub>C<sub>eq</sub>)</b> [rad/s]：高频极点；<b>s<sup>2</sup></b>：原点双极点（Type-II 零稳态相差）。</span>
-          <span class="en"><strong>Variables:</strong> <b>T(s)</b> [dimensionless]: open-loop gain; <b>I<sub>CP</sub></b> [A]: charge-pump current; <b>K<sub>VCO</sub></b> [rad/(s&middot;V)]: VCO tuning gain; <b>N</b>: divide ratio; <b>R<sub>1</sub></b> [&Omega;], <b>C<sub>1</sub>, C<sub>2</sub></b> [F]: passive loop-filter components with C<sub>eq</sub> = C<sub>1</sub>C<sub>2</sub>/(C<sub>1</sub>+C<sub>2</sub>); <b>&omega;<sub>z</sub> = 1/(R<sub>1</sub>C<sub>1</sub>)</b> [rad/s]: stabilizing LHP zero; <b>&omega;<sub>p3</sub> = 1/(R<sub>1</sub>C<sub>eq</sub>)</b> [rad/s]: high-frequency ripple pole; <b>s<sup>2</sup></b>: double pole at origin (Type-II zero static phase error).</span>
-        </div>
-      </div>
-
-      <div class="formula-box">
-        <div class="formula-eq">
-          H(s) = <span class="frac"><span class="num">&phi;<sub>out</sub>(s)</span><span class="den">&phi;<sub>ref</sub>(s)</span></span> = N &middot; <span class="frac"><span class="num">T(s)</span><span class="den">1 + T(s)</span></span>
-          &nbsp;&rarr;&nbsp;
-          N &middot; <span class="frac"><span class="num">2&zeta;&omega;<sub>n</sub> s + &omega;<sub>n</sub><sup>2</sup></span><span class="den">s<sup>2</sup> + 2&zeta;&omega;<sub>n</sub> s + &omega;<sub>n</sub><sup>2</sup></span></span>
-          &nbsp;(C<sub>2</sub> &ll; C<sub>1</sub>)
-        </div>
-        <div class="formula-vars">
-          <span class="zh"><strong>二阶近似特征参数：</strong>自然角频率 <b>&omega;<sub>n</sub> = &radic;[I<sub>CP</sub> K<sub>VCO</sub> / (2&pi; N C<sub>1</sub>)]</b> [rad/s]；阻尼系数 <b>&zeta; = (R<sub>1</sub>/2)&radic;[I<sub>CP</sub> K<sub>VCO</sub> C<sub>1</sub> / (2&pi; N)] = &omega;<sub>n</sub> / (2&omega;<sub>z</sub>)</b> [无量纲]；环路单位增益带宽（&zeta; &gt; 0.7）<b>&omega;<sub>UGBW</sub> &approx; 2&zeta;&omega;<sub>n</sub> = I<sub>CP</sub> K<sub>VCO</sub> R<sub>1</sub> / (2&pi; N)</b> [rad/s]。</span>
-          <span class="en"><strong>2nd-Order Parameters (C<sub>2</sub> &ll; C<sub>1</sub>):</strong> Natural frequency <b>&omega;<sub>n</sub> = &radic;[I<sub>CP</sub> K<sub>VCO</sub> / (2&pi; N C<sub>1</sub>)]</b> [rad/s]; damping factor <b>&zeta; = &omega;<sub>n</sub> / (2&omega;<sub>z</sub>)</b> [dimensionless]; unity-gain bandwidth (&zeta; &gt; 0.7) <b>&omega;<sub>UGBW</sub> &approx; 2&zeta;&omega;<sub>n</sub> = I<sub>CP</sub> K<sub>VCO</sub> R<sub>1</sub> / (2&pi; N)</b> [rad/s].</span>
-        </div>
-      </div>
-    </article>
-
-    <!-- ==================== SECTION 4: STABILITY & COMPENSATION ==================== -->
-    <article class="section-card" id="pll-stab">
-      <h2>
-        <span class="zh">四、 环路稳定性、零极点配置与补偿策略</span>
-        <span class="en">4. Loop Stability, Pole-Zero Placement &amp; Compensation Strategy</span>
-      </h2>
-
-      <!-- Figure 4: Bode Plot SVG -->
-      <div class="diagram-box">
-        <svg viewBox="0 0 700 265" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
-          <rect x="64" y="14" width="600" height="104" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <g stroke="#e2e8f0" stroke-width="0.8">
-            <line x1="64" y1="40" x2="664" y2="40"/><line x1="64" y1="66" x2="664" y2="66"/>
-            <line x1="64" y1="92" x2="664" y2="92"/><line x1="184" y1="14" x2="184" y2="118"/>
-            <line x1="304" y1="14" x2="304" y2="118"/><line x1="424" y1="14" x2="424" y2="118"/>
-            <line x1="544" y1="14" x2="544" y2="118"/>
-          </g>
-          <line x1="64" y1="66" x2="664" y2="66" stroke="#64748b" stroke-width="1.1" stroke-dasharray="4,3"/>
-          <g font-size="7.8" fill="#475569" text-anchor="end">
-            <text x="58" y="18">+40</text><text x="58" y="43">+20</text><text x="58" y="69">0</text>
-            <text x="58" y="95">-20</text><text x="58" y="120">-40</text>
-          </g>
-          <text x="18" y="66" font-size="8.2" font-weight="700" fill="#1e3a8a" text-anchor="middle" transform="rotate(-90 18 66)">|T(jω)| [dB]</text>
-          <g stroke-dasharray="3,2" stroke-width="1.1">
-            <line x1="268" y1="14" x2="268" y2="236" stroke="#0f766e"/>
-            <line x1="364" y1="14" x2="364" y2="236" stroke="#2563eb"/>
-            <line x1="460" y1="14" x2="460" y2="236" stroke="#dc2626"/>
-          </g>
-          <polyline fill="none" stroke="#1d4ed8" stroke-width="2.2" points="80,14 268,45 364,66 460,87 602,118"/>
-          <line x1="268" y1="45" x2="540" y2="118" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3"/>
-          <text x="412" y="113" font-size="7.2" fill="#64748b">Uncompensated (no R₁: -40 dB/dec)</text>
-          <text x="165" y="25" font-size="7.9" font-weight="700" fill="#1e3a8a">-40 dB/dec (double pole s²)</text>
-          <text x="348" y="54" font-size="7.9" font-weight="700" fill="#0f766e">-20 dB/dec</text>
-          <text x="530" y="96" font-size="7.9" font-weight="700" fill="#dc2626">-40 dB/dec</text>
-          <circle cx="364" cy="66" r="3.5" fill="#2563eb"/>
-          <text x="370" y="63" font-size="7.9" font-weight="700" fill="#2563eb">ω_UGBW (0 dB)</text>
-
-          <rect x="64" y="132" width="600" height="104" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <g stroke="#e2e8f0" stroke-width="0.8">
-            <line x1="64" y1="158" x2="664" y2="158"/><line x1="64" y1="184" x2="664" y2="184"/>
-            <line x1="64" y1="210" x2="664" y2="210"/><line x1="184" y1="132" x2="184" y2="236"/>
-            <line x1="304" y1="132" x2="304" y2="236"/><line x1="424" y1="132" x2="424" y2="236"/>
-            <line x1="544" y1="132" x2="544" y2="236"/>
-          </g>
-          <line x1="64" y1="210" x2="664" y2="210" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="4,3"/>
-          <g font-size="7.8" fill="#475569" text-anchor="end">
-            <text x="58" y="136">-90°</text><text x="58" y="161">-120°</text><text x="58" y="187">-150°</text>
-            <text x="58" y="213">-180°</text><text x="58" y="238">-210°</text>
-          </g>
-          <text x="18" y="184" font-size="8.2" font-weight="700" fill="#0f766e" text-anchor="middle" transform="rotate(-90 18 184)">∠T(jω) [deg]</text>
-          <path d="M 80,210 C 160,210 215,204 268,181 C 308,164 336,156 364,156 C 392,156 420,164 460,181 C 513,204 568,210 650,210"
-                fill="none" stroke="#0f766e" stroke-width="2.2"/>
-          <line x1="364" y1="158" x2="364" y2="208" stroke="#0f766e" stroke-width="1.8"/>
-          <polygon points="364,158 360.5,165 367.5,165" fill="#0f766e"/>
-          <polygon points="364,208 360.5,201 367.5,201" fill="#0f766e"/>
-          <rect x="370" y="172" width="128" height="22" rx="3" fill="#f0fdfa" stroke="#0f766e" stroke-width="0.9"/>
-          <text x="434" y="181.5" font-size="7.7" font-weight="700" fill="#0f766e" text-anchor="middle">PM_max (Target: 55°–65°)</text>
-          <text x="434" y="191" font-size="7.3" fill="#115e59" text-anchor="middle">最大相位裕度位于几何中心</text>
-          <g font-size="8" font-weight="700" text-anchor="middle">
-            <text x="268" y="249" fill="#0f766e">ω_z = 1/(R₁C₁)</text>
-            <text x="364" y="249" fill="#2563eb">ω_UGBW = √(ω_z·ω_p3)</text>
-            <text x="460" y="249" fill="#dc2626">ω_p3 = 1/(R₁C_eq)</text>
-          </g>
-          <text x="664" y="261" font-size="8" font-weight="700" fill="#334155" text-anchor="end">Angular Frequency ω [rad/s] (log scale)</text>
-        </svg>
-        <div class="fig-cap">
-          <span class="zh">图 4：Type-II 三阶 CP-PLL 开环幅频与相频波特图（纵轴：[dB] 与 [deg]，横轴：[rad/s]）</span>
-          <span class="en">Fig. 4: Open-loop magnitude [dB] and phase [deg] Bode plots vs. angular frequency &omega; [rad/s]</span>
-        </div>
-      </div>
-
-      <div class="formula-box">
-        <div class="formula-eq">
-          PM(&omega;) = arctan<span class="frac"><span class="num">&omega;</span><span class="den">&omega;<sub>z</sub></span></span> &minus; arctan<span class="frac"><span class="num">&omega;</span><span class="den">&omega;<sub>p3</sub></span></span>
-          &nbsp;&rArr;&nbsp;
-          PM<sub>max</sub> = arcsin<span class="frac"><span class="num">b</span><span class="den">b + 2</span></span>
-          &nbsp;&nbsp;(at &omega;<sub>UGBW</sub> = &radic;(&omega;<sub>z</sub>&omega;<sub>p3</sub>), &nbsp;b = C<sub>1</sub>/C<sub>2</sub>)
-        </div>
-        <div class="formula-vars">
-          <span class="zh"><strong>变量说明：</strong><b>PM(&omega;)</b> [deg]：相位裕度；<b>b = C<sub>1</sub>/C<sub>2</sub></b> [无量纲]：主电容与纹波电容比（&omega;<sub>p3</sub>/&omega;<sub>z</sub> = 1+b）；当 b = 10 / 15 / 20 时，最大相位裕度分别为 56.4&deg; / 61.9&deg; / 65.4&deg;。</span>
-          <span class="en"><strong>Variables:</strong> <b>PM(&omega;)</b> [deg]: phase margin; <b>b = C<sub>1</sub>/C<sub>2</sub></b> [dimensionless]: capacitor ratio (&omega;<sub>p3</sub>/&omega;<sub>z</sub> = 1+b). For b = 10 / 15 / 20, PM<sub>max</sub> = 56.4&deg; / 61.9&deg; / 65.4&deg;.</span>
-        </div>
-      </div>
-
-      <!-- Figure 5: Loop Filter + PM vs b -->
-      <div class="diagram-box">
-        <svg viewBox="0 0 700 142" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
-          <rect x="8" y="6" width="320" height="130" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <text x="168" y="21" font-size="8.6" font-weight="700" fill="#1e3a8a" text-anchor="middle">2nd-Order Passive RC Loop Filter (3rd-Order PLL)</text>
-          <line x1="28" y1="42" x2="296" y2="42" stroke="#1e293b" stroke-width="1.6"/>
-          <text x="48" y="36" font-size="8" font-weight="700" fill="#2563eb" text-anchor="middle">I_CP [A]</text>
-          <text x="278" y="36" font-size="8" font-weight="700" fill="#0f766e" text-anchor="middle">V_ctrl [V]</text>
-          <circle cx="115" cy="42" r="2.8" fill="#1e293b"/>
-          <line x1="115" y1="42" x2="115" y2="54" stroke="#1e293b" stroke-width="1.5"/>
-          <rect x="108" y="54" width="14" height="26" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
-          <text x="130" y="70" font-size="8" font-weight="700" fill="#b45309">R₁ [Ω] (Zero ω_z)</text>
-          <line x1="115" y1="80" x2="115" y2="92" stroke="#1e293b" stroke-width="1.5"/>
-          <line x1="103" y1="92" x2="127" y2="92" stroke="#0f766e" stroke-width="2"/>
-          <line x1="103" y1="98" x2="127" y2="98" stroke="#0f766e" stroke-width="2"/>
-          <text x="130" y="99" font-size="8" font-weight="700" fill="#0f766e">C₁ [F] (Main Cap)</text>
-          <line x1="115" y1="98" x2="115" y2="114" stroke="#1e293b" stroke-width="1.5"/>
-          <circle cx="235" cy="42" r="2.8" fill="#1e293b"/>
-          <line x1="235" y1="42" x2="235" y2="75" stroke="#1e293b" stroke-width="1.5"/>
-          <line x1="223" y1="75" x2="247" y2="75" stroke="#dc2626" stroke-width="2"/>
-          <line x1="223" y1="81" x2="247" y2="81" stroke="#dc2626" stroke-width="2"/>
-          <text x="252" y="77" font-size="8" font-weight="700" fill="#dc2626">C₂ [F]</text>
-          <text x="252" y="88" font-size="7.2" fill="#64748b">(Pole ω_p3)</text>
-          <line x1="235" y1="81" x2="235" y2="114" stroke="#1e293b" stroke-width="1.5"/>
-          <line x1="95" y1="114" x2="255" y2="114" stroke="#1e293b" stroke-width="1.6"/>
-          <line x1="167" y1="114" x2="167" y2="120" stroke="#1e293b" stroke-width="1.5"/>
-          <line x1="158" y1="120" x2="176" y2="120" stroke="#1e293b" stroke-width="1.5"/>
-          <line x1="162" y1="124" x2="172" y2="124" stroke="#1e293b" stroke-width="1.3"/>
-
-          <rect x="338" y="6" width="354" height="130" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <text x="515" y="21" font-size="8.6" font-weight="700" fill="#1e3a8a" text-anchor="middle">Max Phase Margin PM_max [deg] vs. Cap Ratio b = C₁/C₂</text>
-          <rect x="388" y="32" width="284" height="76" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
-          <rect x="502" y="32" width="113" height="76" fill="#ccfbf1" opacity="0.55"/>
-          <text x="558" y="43" font-size="7.2" font-weight="700" fill="#0f766e" text-anchor="middle">Recommended (b = 10–20)</text>
-          <g stroke="#e2e8f0" stroke-width="0.7">
-            <line x1="388" y1="44.7" x2="672" y2="44.7"/><line x1="388" y1="70" x2="672" y2="70"/>
-            <line x1="388" y1="95.3" x2="672" y2="95.3"/>
-          </g>
-          <g font-size="7.3" fill="#475569" text-anchor="end">
-            <text x="383" y="35">80°</text><text x="383" y="48">70°</text>
-            <text x="383" y="73">50°</text><text x="383" y="98">30°</text>
-          </g>
-          <text x="352" y="70" font-size="7.5" font-weight="700" fill="#0f766e" text-anchor="middle" transform="rotate(-90 352 70)">PM_max [deg]</text>
-          <polyline fill="none" stroke="#0f766e" stroke-width="2"
-            points="411,95.3 433,80.4 456,71.8 502,61.9 558,54.9 615,50.5 672,47.5"/>
-          <circle cx="502" cy="61.9" r="3" fill="#0f766e"/><circle cx="615" cy="50.5" r="3" fill="#0f766e"/>
-          <text x="502" y="73" font-size="7.2" font-weight="700" fill="#0f766e" text-anchor="middle">56.4°</text>
-          <text x="615" y="61" font-size="7.2" font-weight="700" fill="#0f766e" text-anchor="middle">65.4°</text>
-          <g font-size="7.3" fill="#475569" text-anchor="middle">
-            <text x="388" y="118">0</text><text x="445" y="118">5</text><text x="502" y="118">10</text>
-            <text x="558" y="118">15</text><text x="615" y="118">20</text><text x="672" y="118">25</text>
-          </g>
-          <text x="530" y="130" font-size="7.5" font-weight="700" fill="#334155" text-anchor="middle">Capacitor Ratio b = C₁ / C₂ [dimensionless]</text>
-        </svg>
-        <div class="fig-cap">
-          <span class="zh">图 5：无源二阶环路滤波器拓扑与最大相位裕度 PM<sub>max</sub> [deg] 随电容比 b 的变化</span>
-          <span class="en">Fig. 5: Passive 2nd-order RC loop filter and maximum phase margin PM<sub>max</sub> [deg] vs. ratio b = C<sub>1</sub>/C<sub>2</sub></span>
-        </div>
-      </div>
-
-      <div class="grid-3">
-        <div class="card blue">
-          <div class="card-title"><span class="zh">1. 零点 R<sub>1</sub> 稳定原点双极点</span><span class="en">1. Zero R<sub>1</sub> Stabilizes Double Pole</span></div>
-          <p><span class="zh">VCO 与 C<sub>1</sub> 构成 s<sup>2</sup> 原点双极点（初始 &minus;180&deg; 相移），必须串联 R<sub>1</sub> 引入左半平面零点 &omega;<sub>z</sub>，使 0 dB 穿越斜率变为 &minus;20 dB/dec。</span>
-          <span class="en">The double origin pole (VCO + C<sub>1</sub>) gives &minus;180&deg; initial phase; series R<sub>1</sub> inserts LHP zero &omega;<sub>z</sub> to restore a &minus;20 dB/dec crossover.</span></p>
+          <div class="card-title"><span class="zh">DC/DC（Buck/Boost）稳态与稳定性</span><span class="en">DC/DC Buck/Boost Analysis (5 Pages)</span></div>
+          <p><span class="zh">7 张矢量图、PWM/PFM 轻载效率、状态空间法与手算算例。</span><span class="en">7 SVGs, PWM/PFM efficiency, State-Space &amp; worked examples.</span></p>
+          <a class="btn" style="margin-top:10px;padding:6px 12px;font-size:12.5px;" href="pdfs/DC_DC_Buck_Boost_Stability_and_Efficiency.pdf" target="_blank">下载 PDF ↗</a>
         </div>
         <div class="card amber">
-          <div class="card-title"><span class="zh">2. 电容 C<sub>2</sub> 的纹波/PM 折中</span><span class="en">2. Ripple vs. PM Trade-off (C<sub>2</sub>)</span></div>
-          <p><span class="zh">C<sub>2</sub> 旁路 CP 电流在 R<sub>1</sub> 上引起的控制电压跳变（抑制参考杂散），但 C<sub>2</sub> 过大会压低 PM，工程推荐 C<sub>1</sub>/C<sub>2</sub> = 10~20。</span>
-          <span class="en">Shunt C<sub>2</sub> suppresses V<sub>ctrl</sub> ripple &amp; reference spurs caused by I<sub>CP</sub>&middot;R<sub>1</sub> jumps, while keeping C<sub>1</sub>/C<sub>2</sub> = 10–20 preserves 56&deg;–65&deg; PM.</span></p>
-        </div>
-        <div class="card red">
-          <div class="card-title"><span class="zh">3. Gardner 离散采样带宽限制</span><span class="en">3. Gardner Discrete Stability Limit</span></div>
-          <p><span class="zh">因 PFD 按 f<sub>ref</sub> 离散采样，为防止离散相移破坏稳定性，需满足 <b>f<sub>UGBW</sub> &le; f<sub>ref</sub> / 10</b>（工程稳健值常取 f<sub>ref</sub>/15 ~ f<sub>ref</sub>/20）。</span>
-          <span class="en">Discrete PFD sampling at f<sub>ref</sub> adds excess phase lag; enforce <b>f<sub>UGBW</sub> &le; f<sub>ref</sub> / 10</b> (typically f<sub>ref</sub>/15–f<sub>ref</sub>/20) for robust stability.</span></p>
+          <div class="card-title"><span class="zh">时钟 Jitter 分类与二分频专题</span><span class="en">Clock Jitter &amp; Div-by-2 (3 Pages)</span></div>
+          <p><span class="zh">RJ/DJ 分解树、时域测量波形与二分频抖动规律。</span><span class="en">RJ/DJ tree, clock waveform metrics &amp; divide-by-2 analysis.</span></p>
+          <a class="btn" style="margin-top:10px;padding:6px 12px;font-size:12.5px;" href="pdfs/Jitter_Classification.pdf" target="_blank">下载 PDF ↗</a>
         </div>
       </div>
-    </article>
-
-    <!-- ==================== SECTION 5: PHASE NOISE & JITTER ==================== -->
-    <article class="section-card" id="pll-noise">
-      <h2>
-        <span class="zh">五、 各模块相位噪声模型（NTF）与最终输出 Jitter 合成</span>
-        <span class="en">5. Module Phase Noise (NTF) &amp; Total Output RMS Jitter</span>
-      </h2>
-
-      <!-- Figure 6: Noise Injection + NTF Curves -->
-      <div class="diagram-box">
-        <svg viewBox="0 0 700 248" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
-          <defs>
-            <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
-            </marker>
-            <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
-            </marker>
-          </defs>
-          <rect x="6" y="4" width="688" height="106" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <text x="16" y="18" font-size="8.3" font-weight="700" fill="#1e3a8a">(a) Equivalent Noise Injection Points in CP-PLL</text>
-
-          <line x1="16" y1="54" x2="74" y2="54" stroke="#dc2626" stroke-width="1.4" marker-end="url(#arrRed)"/>
-          <text x="45" y="46" font-size="7.7" font-weight="700" fill="#dc2626" text-anchor="middle">φ_n,ref [rad]</text>
-          <circle cx="84" cy="54" r="9" fill="#ffffff" stroke="#1e3a8a" stroke-width="1.4"/>
-          <text x="80" y="57" font-size="8.5" font-weight="700" fill="#1e3a8a">+</text>
-
-          <line x1="93" y1="54" x2="128" y2="54" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-          <rect x="130" y="39" width="76" height="30" rx="4" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
-          <text x="168" y="57" font-size="8" font-weight="700" fill="#1e3a8a" text-anchor="middle">I_CP / (2π)</text>
-
-          <line x1="206" y1="54" x2="238" y2="54" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-          <circle cx="247" cy="54" r="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.3"/>
-          <text x="247" y="57" font-size="8.5" font-weight="700" fill="#dc2626" text-anchor="middle">+</text>
-          <line x1="247" y1="24" x2="247" y2="45" stroke="#dc2626" stroke-width="1.3" marker-end="url(#arrRed)"/>
-          <text x="247" y="21" font-size="7.5" font-weight="700" fill="#dc2626" text-anchor="middle">i_n,CP [A/√Hz]</text>
-
-          <line x1="255" y1="54" x2="294" y2="54" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-          <rect x="296" y="39" width="74" height="30" rx="4" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.3"/>
-          <text x="333" y="57" font-size="8.2" font-weight="700" fill="#0f766e" text-anchor="middle">Z_LF(s)</text>
-
-          <line x1="370" y1="54" x2="404" y2="54" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-          <circle cx="413" cy="54" r="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.3"/>
-          <text x="413" y="57" font-size="8.5" font-weight="700" fill="#dc2626" text-anchor="middle">+</text>
-          <line x1="413" y1="24" x2="413" y2="45" stroke="#dc2626" stroke-width="1.3" marker-end="url(#arrRed)"/>
-          <text x="413" y="21" font-size="7.5" font-weight="700" fill="#dc2626" text-anchor="middle">v_n,R1 [V/√Hz]</text>
-
-          <line x1="421" y1="54" x2="458" y2="54" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-          <rect x="460" y="39" width="76" height="30" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.3"/>
-          <text x="498" y="57" font-size="8.2" font-weight="700" fill="#b45309" text-anchor="middle">K_VCO / s</text>
-
-          <line x1="536" y1="54" x2="572" y2="54" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-          <circle cx="581" cy="54" r="8" fill="#fef2f2" stroke="#dc2626" stroke-width="1.3"/>
-          <text x="581" y="57" font-size="8.5" font-weight="700" fill="#dc2626" text-anchor="middle">+</text>
-          <line x1="581" y1="24" x2="581" y2="45" stroke="#dc2626" stroke-width="1.3" marker-end="url(#arrRed)"/>
-          <text x="581" y="21" font-size="7.5" font-weight="700" fill="#dc2626" text-anchor="middle">φ_n,VCO [rad]</text>
-
-          <line x1="589" y1="54" x2="674" y2="54" stroke="#334155" stroke-width="1.5" marker-end="url(#arr2)"/>
-          <text x="646" y="46" font-size="7.9" font-weight="700" fill="#1e3a8a" text-anchor="middle">φ_n,out [rad]</text>
-
-          <circle cx="622" cy="54" r="2.5" fill="#1e3a8a"/>
-          <path d="M 622 54 L 622 94 L 386 94" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-          <rect x="310" y="81" width="74" height="24" rx="4" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.3"/>
-          <text x="347" y="96" font-size="8.2" font-weight="700" fill="#6d28d9" text-anchor="middle">1 / N</text>
-          <line x1="310" y1="94" x2="232" y2="94" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-          <circle cx="223" cy="94" r="7.5" fill="#fef2f2" stroke="#dc2626" stroke-width="1.3"/>
-          <text x="223" y="97" font-size="8" font-weight="700" fill="#dc2626" text-anchor="middle">+</text>
-          <line x1="223" y1="74" x2="223" y2="85" stroke="#dc2626" stroke-width="1.2" marker-end="url(#arrRed)"/>
-          <text x="172" y="83" font-size="7.4" font-weight="700" fill="#dc2626" text-anchor="middle">φ_n,div (+ΔΣ) [rad]</text>
-          <path d="M 215 94 L 84 94 L 84 64" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#arr2)"/>
-
-          <rect x="6" y="118" width="688" height="126" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <text x="16" y="132" font-size="8.3" font-weight="700" fill="#1e3a8a">(b) Noise Transfer Functions (NTF): Low-Pass (Ref/CP/Div), High-Pass (VCO), Band-Pass (R₁)</text>
-          <rect x="68" y="140" width="596" height="82" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
-          <g stroke="#e2e8f0" stroke-width="0.7">
-            <line x1="68" y1="150" x2="664" y2="150"/><line x1="68" y1="172" x2="664" y2="172"/>
-            <line x1="68" y1="194" x2="664" y2="194"/><line x1="68" y1="216" x2="664" y2="216"/>
-          </g>
-          <line x1="68" y1="172" x2="664" y2="172" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2"/>
-          <line x1="366" y1="140" x2="366" y2="222" stroke="#1e3a8a" stroke-width="1.1" stroke-dasharray="4,2"/>
-          <text x="366" y="233" font-size="7.7" font-weight="700" fill="#1e3a8a" text-anchor="middle">Loop Bandwidth f_BW [Hz]</text>
-          <g font-size="7.3" fill="#475569" text-anchor="end">
-            <text x="63" y="153">+20logN</text><text x="63" y="175">0 dB</text>
-            <text x="63" y="197">-20 dB</text><text x="63" y="219">-40 dB</text>
-          </g>
-          <text x="20" y="182" font-size="7.7" font-weight="700" fill="#334155" text-anchor="middle" transform="rotate(-90 20 182)">NTF Gain [dB]</text>
-          <path d="M 74,150 L 310,150 C 344,150 356,146 372,152 C 392,160 440,185 560,222" fill="none" stroke="#2563eb" stroke-width="2.1"/>
-          <text x="162" y="147" font-size="7.4" font-weight="700" fill="#2563eb">LPF: Ref / CP / Div (+20log₁₀N in-band)</text>
-          <path d="M 185,222 C 265,202 332,178 366,172 C 400,170 460,172 658,172" fill="none" stroke="#d97706" stroke-width="2.1"/>
-          <text x="530" y="167" font-size="7.4" font-weight="700" fill="#b45309">HPF: VCO (0 dB out-of-band)</text>
-          <path d="M 120,222 C 230,204 326,184 366,181 C 406,184 500,204 610,222" fill="none" stroke="#0f766e" stroke-width="1.9" stroke-dasharray="5,2"/>
-          <text x="366" y="213" font-size="7.3" font-weight="700" fill="#0f766e" text-anchor="middle">BPF: Loop Filter R₁ (peaks near f_BW)</text>
-          <text x="664" y="241" font-size="7.5" font-weight="700" fill="#334155" text-anchor="end">Offset Frequency f_offset [Hz] (log scale)</text>
-        </svg>
-        <div class="fig-cap">
-          <span class="zh">图 6：(a) CP-PLL 五大噪声源注入点；(b) 低通/高通/带通三类 NTF 幅频整形曲线（横轴：[Hz]，纵轴：[dB]）</span>
-          <span class="en">Fig. 6: (a) CP-PLL noise injection model; (b) LPF / HPF / BPF noise transfer functions [dB] vs. offset frequency [Hz]</span>
-        </div>
-      </div>
-
-      <!-- Figure 7: Output Phase Noise Synthesis -->
-      <div class="diagram-box">
-        <svg viewBox="0 0 700 228" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
-          <rect x="76" y="18" width="592" height="170" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <g stroke="#e2e8f0" stroke-width="0.8">
-            <line x1="76" y1="55.8" x2="668" y2="55.8"/><line x1="76" y1="93.6" x2="668" y2="93.6"/>
-            <line x1="76" y1="131.3" x2="668" y2="131.3"/><line x1="76" y1="169.1" x2="668" y2="169.1"/>
-            <line x1="194.4" y1="18" x2="194.4" y2="188"/><line x1="312.8" y1="18" x2="312.8" y2="188"/>
-            <line x1="431.2" y1="18" x2="431.2" y2="188"/><line x1="549.6" y1="18" x2="549.6" y2="188"/>
-          </g>
-          <path d="M 194.4,188 L 194.4,81 C 270,82 350,82 405,80 C 431,79 452,85 480,98 C 515,114 550,130 608,154 L 668,168 L 668,188 Z" fill="#dbeafe" opacity="0.55"/>
-          <line x1="431.2" y1="18" x2="431.2" y2="188" stroke="#1e3a8a" stroke-width="1.3" stroke-dasharray="4,2"/>
-          <rect x="366" y="23" width="130" height="17" rx="3" fill="#eff6ff" stroke="#2563eb" stroke-width="0.9"/>
-          <text x="431.2" y="34.5" font-size="7.6" font-weight="700" fill="#1e3a8a" text-anchor="middle">Optimal f_BW,opt ≈ 1 MHz</text>
-
-          <polyline fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3"
-            points="194.4,18 312.8,46.3 431.2,84.1 549.6,121.9 668,159.7"/>
-          <text x="235" y="34" font-size="7.2" fill="#64748b">Free-running VCO</text>
-          <path d="M 120,188 C 230,152 340,104 431.2,88 C 480,100 549.6,124 668,162" fill="none" stroke="#d97706" stroke-width="1.8"/>
-          <path d="M 76,84.1 L 385,84.1 C 415,84.1 431.2,87 460,102 C 500,124 560,158 630,188" fill="none" stroke="#2563eb" stroke-width="1.8"/>
-          <path d="M 180,188 C 280,148 370,108 431.2,103 C 485,108 550,148 640,188" fill="none" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="5,2"/>
-          <path d="M 76,82 L 375,82 C 408,82 431.2,78 458,89 C 495,104 549.6,122 668,159" fill="none" stroke="#0f172a" stroke-width="2.5"/>
-
-          <line x1="196" y1="176" x2="666" y2="176" stroke="#1d4ed8" stroke-width="1.2"/>
-          <polygon points="196,176 202,173 202,179" fill="#1d4ed8"/>
-          <polygon points="666,176 660,173 660,179" fill="#1d4ed8"/>
-          <rect x="320" y="168" width="224" height="14" fill="#dbeafe"/>
-          <text x="432" y="178" font-size="7.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">Integrated Area [f₁, f₂] → RMS Phase Jitter</text>
-
-          <rect x="518" y="23" width="144" height="66" rx="4" fill="#ffffff" fill-opacity="0.92" stroke="#cbd5e1" stroke-width="0.9"/>
-          <line x1="526" y1="34" x2="546" y2="34" stroke="#0f172a" stroke-width="2.5"/>
-          <text x="551" y="37" font-size="7.3" font-weight="700" fill="#0f172a">Total L_out(f)</text>
-          <line x1="526" y1="47" x2="546" y2="47" stroke="#2563eb" stroke-width="1.8"/>
-          <text x="551" y="50" font-size="7.2" fill="#2563eb">Ref / CP / Div (LPF)</text>
-          <line x1="526" y1="60" x2="546" y2="60" stroke="#d97706" stroke-width="1.8"/>
-          <text x="551" y="63" font-size="7.2" fill="#b45309">VCO (HPF)</text>
-          <line x1="526" y1="73" x2="546" y2="73" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="4,2"/>
-          <text x="551" y="76" font-size="7.2" fill="#0f766e">Filter R₁ (BPF)</text>
-
-          <g font-size="7.6" fill="#475569" text-anchor="end">
-            <text x="70" y="21">-70</text><text x="70" y="59">-90</text><text x="70" y="96">-110</text>
-            <text x="70" y="134">-130</text><text x="70" y="172">-150</text><text x="70" y="191">-160</text>
-          </g>
-          <text x="20" y="103" font-size="8" font-weight="700" fill="#1e3a8a" text-anchor="middle" transform="rotate(-90 20 103)">SSB Phase Noise L(f) [dBc/Hz]</text>
-          <g font-size="7.7" fill="#475569" text-anchor="middle">
-            <text x="76" y="201">1 kHz</text><text x="194.4" y="201">10 kHz (f₁)</text><text x="312.8" y="201">100 kHz</text>
-            <text x="431.2" y="201">1 MHz</text><text x="549.6" y="201">10 MHz</text><text x="668" y="201">100 MHz (f₂)</text>
-          </g>
-          <text x="372" y="216" font-size="8" font-weight="700" fill="#334155" text-anchor="middle">Carrier Offset Frequency f_offset [Hz] (log scale)</text>
-        </svg>
-        <div class="fig-cap">
-          <span class="zh">图 7：PLL 输出单边带相位噪声谱 L<sub>out</sub>(f) [dBc/Hz] 合成与 RMS Jitter 积分面积</span>
-          <span class="en">Fig. 7: Total output SSB phase noise synthesis L<sub>out</sub>(f) [dBc/Hz] vs. offset frequency [Hz]</span>
-        </div>
-      </div>
-
-      <div class="formula-box">
-        <div class="formula-eq">
-          t<sub>j,rms</sub> = <span class="frac"><span class="num">1</span><span class="den">2&pi; f<sub>out</sub></span></span> &radic;<span style="display:inline-block;border-top:1.2px solid #0f172a;padding:2px 4px 0 4px;line-height:1.25;">2 &int;<sub>f<sub>1</sub></sub><sup>f<sub>2</sub></sup> 10<sup>L<sub>out</sub>(f)/10</sup> df</span> &nbsp;[s]
-          &nbsp;&nbsp;&nbsp;&middot;&nbsp;&nbsp;&nbsp;
-          J<sub>UI,rms</sub> = t<sub>j,rms</sub> &middot; f<sub>out</sub> &nbsp;[UI]
-        </div>
-        <div class="formula-vars">
-          <span class="zh"><strong>变量说明：</strong><b>L<sub>out</sub>(f)</b> [dBc/Hz]：输出总单边带相位噪声（各独立模块经 NTF 整形后功率相加）；<b>f<sub>out</sub></b> [Hz]：输出时钟频率；<b>[f<sub>1</sub>, f<sub>2</sub>]</b> [Hz]：积分带宽；<b>t<sub>j,rms</sub></b> [s]：均方根绝对相位抖动；<b>J<sub>UI,rms</sub></b> [UI]：归一化单位间隔抖动。</span>
-          <span class="en"><strong>Variables:</strong> <b>L<sub>out</sub>(f)</b> [dBc/Hz]: total output SSB phase noise (power sum of all NTF-shaped contributors); <b>f<sub>out</sub></b> [Hz]: output carrier frequency; <b>[f<sub>1</sub>, f<sub>2</sub>]</b> [Hz]: integration band; <b>t<sub>j,rms</sub></b> [s]: RMS absolute phase jitter; <b>J<sub>UI,rms</sub></b> [UI]: normalized UI jitter.</span>
-        </div>
-      </div>
-    </article>
-
-    <!-- ==================== SECTION 6: INTERACTIVE CALCULATOR ==================== -->
-    <article class="section-card" id="calc">
-      <h2>
-        <span class="zh">六、 交互式 PLL 相位裕度与 RMS Jitter 估算器</span>
-        <span class="en">6. Interactive PLL Phase Margin &amp; RMS Jitter Estimator</span>
-      </h2>
-      <p class="intro-p">
-        <span class="zh">调节输出频率 f<sub>out</sub>、最优环路带宽 f<sub>BW</sub>、交点处相噪水平 L<sub>0</sub> 与滤波器电容比 b = C<sub>1</sub>/C<sub>2</sub>，实时观察最大相位裕度与输出时钟 RMS Jitter（基于 [10 kHz, 100 MHz] 分段解析积分）：</span>
-        <span class="en">Adjust output frequency f<sub>out</sub>, optimal loop bandwidth f<sub>BW</sub>, crossover phase noise L<sub>0</sub>, and capacitor ratio b = C<sub>1</sub>/C<sub>2</sub> to evaluate maximum phase margin and integrated output RMS jitter over [10 kHz, 100 MHz]:</span>
-      </p>
-
-      <div class="calc-grid">
-        <div class="calc-controls">
-          <div class="control-row">
-            <label><span><span class="zh">输出时钟频率 f<sub>out</sub></span><span class="en">Output Frequency f<sub>out</sub></span></span><span class="calc-val" id="val-fout">2.4 GHz</span></label>
-            <input type="range" id="in-fout" min="0.5" max="10.0" step="0.1" value="2.4">
-          </div>
-          <div class="control-row">
-            <label><span><span class="zh">环路带宽 f<sub>BW</sub>（交点频率）</span><span class="en">Loop Bandwidth f<sub>BW</sub></span></span><span class="calc-val" id="val-fbw">1.00 MHz</span></label>
-            <input type="range" id="in-fbw" min="0.1" max="5.0" step="0.05" value="1.0">
-          </div>
-          <div class="control-row">
-            <label><span><span class="zh">带内平坦相噪 L<sub>0</sub>（交点处）</span><span class="en">In-Band Phase Noise Floor L<sub>0</sub></span></span><span class="calc-val" id="val-lin">-105 dBc/Hz</span></label>
-            <input type="range" id="in-lin" min="-125" max="-85" step="1" value="-105">
-          </div>
-          <div class="control-row">
-            <label><span><span class="zh">滤波器电容比 b = C<sub>1</sub> / C<sub>2</sub></span><span class="en">Capacitor Ratio b = C<sub>1</sub> / C<sub>2</sub></span></span><span class="calc-val" id="val-b">15</span></label>
-            <input type="range" id="in-b" min="4" max="25" step="1" value="15">
-          </div>
-        </div>
-
-        <div class="calc-results">
-          <div class="kpi">
-            <div class="kpi-label"><span class="zh">最大相位裕度 PM<sub>max</sub></span><span class="en">Max Phase Margin</span></div>
-            <div class="kpi-value" id="out-pm">61.9°</div>
-            <div class="kpi-sub">arcsin(b / (b + 2))</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label"><span class="zh">积分相位误差 &sigma;<sub>&phi;</sub></span><span class="en">Integrated Phase Error</span></div>
-            <div class="kpi-value" id="out-phi">11.20 mrad</div>
-            <div class="kpi-sub">[10 kHz, 100 MHz]</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label"><span class="zh">绝对输出抖动 t<sub>j,rms</sub></span><span class="en">RMS Phase Jitter</span></div>
-            <div class="kpi-value" id="out-tj">744 fs</div>
-            <div class="kpi-sub">σ_φ / (2π f_out)</div>
-          </div>
-          <div class="kpi">
-            <div class="kpi-label"><span class="zh">归一化 UI 抖动</span><span class="en">Normalized UI Jitter</span></div>
-            <div class="kpi-value" id="out-ui">1.78 mUI</div>
-            <div class="kpi-sub">t_j,rms · f_out</div>
-          </div>
-        </div>
-      </div>
-    </article>
-
+    </section>
   </main>
 
   <footer>
     <div class="container footer-inner">
-      <span>© 2026 zhongbo1127 · Analog &amp; Mixed-Signal IC Design Notes</span>
+      <span>© 2026 zhongbo1127 · Analog &amp; Mixed-Signal IC Design Blog</span>
       <span>
-        <a href="https://github.com/zhongbo1127/zhongbo1127.github.io" target="_blank" rel="noopener">GitHub Repo</a> ·
+        <a href="pll-jitter.html">PLL &amp; Jitter</a> ·
+        <a href="dcdc.html">DC/DC Converter</a> ·
         <a href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">LED48 Project</a> ·
-        <a href="pdfs/PLL_Loop_Stability_and_Jitter_Analysis.pdf" target="_blank">PLL PDF</a> ·
-        <a href="pdfs/Jitter_Classification.pdf" target="_blank">Jitter PDF</a>
+        <a href="https://github.com/zhongbo1127/zhongbo1127.github.io" target="_blank" rel="noopener">GitHub</a>
       </span>
     </div>
   </footer>

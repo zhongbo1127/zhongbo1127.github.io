@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DC/DC 开关电源（Buck/Boost）稳态、状态空间稳定性与效率分析 · Power IC Notes</title>
+  <meta name="description" content="Bilingual Power IC Design Reference: Buck/Boost DC steady-state, ripple & efficiency trade-offs, State-Space Averaging, RHP Zero, Type-II/III compensation, and interactive DC/DC calculator.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .seg-group { display: inline-flex; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; padding: 3px; gap: 3px; margin-right: 10px; margin-bottom: 10px; }
+    .seg-btn { border: none; background: transparent; color: #334155; font-size: 12.5px; font-weight: 600; padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+    .seg-btn.active { background: #1e3a8a; color: #ffffff; }
+    .dc-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .dc-field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 3px; }
+    .dc-field input { width: 100%; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: "JetBrains Mono", monospace; font-size: 13px; color: #0f172a; background: #ffffff; }
+    .dc-field input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px #dbeafe; }
+    .loss-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 12px 0 6px; background: #e2e8f0; }
+    .loss-bar span { display: block; height: 100%; transition: width 0.2s; }
+    .dc-warn { display: none; margin-top: 10px; padding: 9px 12px; border-radius: 6px; background: #fef2f2; border-left: 4px solid #dc2626; color: #991b1b; font-size: 12.8px; line-height: 1.5; }
+    @media (max-width: 640px) { .dc-inputs { grid-template-columns: 1fr; } }
+  </style>
+  <script defer src="dcdc.js"></script>
+</head>
+<body class="lang-bi">
+
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>zhongbo1127 · Analog IC Blog</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html"><span class="zh">← 首页</span><span class="en">← Home</span></a>
+        <a href="#dc-steady"><span class="zh">DC 稳态</span><span class="en">Steady-State</span></a>
+        <a href="#pwm-pfm"><span class="zh">PWM/PFM</span><span class="en">PWM/PFM</span></a>
+        <a href="#ssa"><span class="zh">状态空间</span><span class="en">State-Space</span></a>
+        <a href="#comp"><span class="zh">补偿策略</span><span class="en">Comp</span></a>
+        <a href="#dc-calc"><span class="zh">计算器</span><span class="en">Calc</span></a>
+        <a class="nav-pill" href="pll-jitter.html">PLL &amp; Jitter →</a>
+        <a class="nav-pill" href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">LED48 ↗</a>
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" data-lang="bi" aria-pressed="true">双语</button>
+          <button type="button" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero" id="top">
+    <div class="container">
+      <div class="kicker">POWER MANAGEMENT IC · BUCK &amp; BOOST CONVERTERS</div>
+      <h1>
+        <span class="zh">DC/DC 开关电源（Buck / Boost）稳态、状态空间稳定性与效率分析</span>
+        <span class="en">DC/DC Switching Converters (Buck / Boost): Steady-State, State-Space Stability &amp; Efficiency</span>
+      </h1>
+      <p class="hero-lead">
+        <span class="zh">系统分析同步 Buck 与 Boost 变换器的占空比转换关系、频率/电感/电容/负载与纹波及转换效率的量化权衡，基于状态空间平均法（State-Space Averaging）严格推导小信号控制-输出传递函数与右半平面零点（RHP Zero），详解 Type-II / Type-III 补偿策略，并提供在线工程计算器。</span>
+        <span class="en">A structured bilingual Power IC engineering reference covering Buck and Boost DC conversion ratios, frequency/L/C/load trade-offs on ripple and efficiency, State-Space Averaging small-signal modeling, Boost RHP-zero bandwidth limits, Type-II/III compensation networks, and an interactive design calculator.</span>
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="pdfs/DC_DC_Buck_Boost_Stability_and_Efficiency.pdf" target="_blank">
+          <span class="zh">下载 DC/DC 深度分析 PDF (5页·7图) ↗</span>
+          <span class="en">Download DC/DC Analysis PDF (5p·7 Figs) ↗</span>
+        </a>
+        <a class="btn" href="#dc-calc">
+          <span class="zh">打开 Buck/Boost 工程计算器 ↓</span>
+          <span class="en">Open Buck/Boost Calculator ↓</span>
+        </a>
+        <a class="btn" href="index.html">
+          <span class="zh">返回模拟 IC 博客首页 ←</span>
+          <span class="en">Back to Analog IC Blog ←</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+
+    <!-- ==================== SECTION 1: DC STEADY-STATE, RIPPLE & EFFICIENCY ==================== -->
+    <article class="section-card" id="dc-steady">
+      <h2>
+        <span class="zh">一、 Buck / Boost 拓扑结构与 DC 稳态特性（纹波与效率）</span>
+        <span class="en">1. Buck &amp; Boost Topologies, DC Steady-State, Ripple &amp; Efficiency</span>
+      </h2>
+
+      <!-- Figure 1: Buck & Boost Topology + Waveforms SVG -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 700 208" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
+          <!-- Left: Synchronous Buck -->
+          <rect x="8" y="6" width="334" height="196" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="175" y="22" font-size="9.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">同步 Buck（降压）拓扑与 CCM 关键波形</text>
+          <!-- Schematic -->
+          <line x1="28" y1="48" x2="62" y2="48" stroke="#1e293b" stroke-width="1.6"/>
+          <text x="38" y="42" font-size="8" font-weight="700" fill="#2563eb" text-anchor="middle">V_in [V]</text>
+          <rect x="62" y="39" width="36" height="18" rx="3" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>
+          <text x="80" y="51" font-size="7.6" font-weight="700" fill="#1e3a8a" text-anchor="middle">Q₁ (D)</text>
+          <line x1="98" y1="48" x2="146" y2="48" stroke="#1e293b" stroke-width="1.6"/>
+          <circle cx="122" cy="48" r="2.5" fill="#1e293b"/>
+          <line x1="122" y1="48" x2="122" y2="64" stroke="#1e293b" stroke-width="1.5"/>
+          <rect x="104" y="64" width="36" height="17" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="1.3"/>
+          <text x="122" y="75.5" font-size="7.4" font-weight="700" fill="#475569" text-anchor="middle">Q₂ (1-D)</text>
+          <line x1="122" y1="81" x2="122" y2="95" stroke="#1e293b" stroke-width="1.5"/>
+          <!-- Inductor L -->
+          <path d="M 146 48 Q 152 38 158 48 Q 164 38 170 48 Q 176 38 182 48 Q 188 38 194 48" fill="none" stroke="#0f766e" stroke-width="1.9"/>
+          <text x="170" y="36" font-size="8" font-weight="700" fill="#0f766e" text-anchor="middle">L [H], DCR</text>
+          <line x1="194" y1="48" x2="316" y2="48" stroke="#1e293b" stroke-width="1.6"/>
+          <text x="304" y="42" font-size="8" font-weight="700" fill="#0f766e" text-anchor="middle">V_out [V]</text>
+          <!-- C + ESR -->
+          <circle cx="232" cy="48" r="2.5" fill="#1e293b"/>
+          <line x1="232" y1="48" x2="232" y2="57" stroke="#1e293b" stroke-width="1.4"/>
+          <rect x="227" y="57" width="10" height="14" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+          <text x="242" y="66" font-size="7" fill="#b45309">ESR</text>
+          <line x1="232" y1="71" x2="232" y2="78" stroke="#1e293b" stroke-width="1.4"/>
+          <line x1="223" y1="78" x2="241" y2="78" stroke="#1e3a8a" stroke-width="1.8"/>
+          <line x1="223" y1="83" x2="241" y2="83" stroke="#1e3a8a" stroke-width="1.8"/>
+          <text x="244" y="84" font-size="7.4" font-weight="700" fill="#1e3a8a">C [F]</text>
+          <line x1="232" y1="83" x2="232" y2="95" stroke="#1e293b" stroke-width="1.4"/>
+          <!-- R_load -->
+          <circle cx="282" cy="48" r="2.5" fill="#1e293b"/>
+          <line x1="282" y1="48" x2="282" y2="60" stroke="#1e293b" stroke-width="1.4"/>
+          <rect x="276" y="60" width="12" height="24" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+          <text x="292" y="75" font-size="7.4" font-weight="700" fill="#334155">R_L</text>
+          <line x1="282" y1="84" x2="282" y2="95" stroke="#1e293b" stroke-width="1.4"/>
+          <line x1="108" y1="95" x2="296" y2="95" stroke="#1e293b" stroke-width="1.5"/>
+
+          <!-- Waveform subplot inside Buck -->
+          <rect x="44" y="106" width="280" height="72" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
+          <line x1="44" y1="142" x2="324" y2="142" stroke="#94a3b8" stroke-width="0.9" stroke-dasharray="3,2"/>
+          <text x="40" y="145" font-size="7.2" fill="#475569" text-anchor="end">I_out</text>
+          <text x="22" y="142" font-size="7.4" font-weight="700" fill="#0f766e" text-anchor="middle" transform="rotate(-90 22 142)">i_L(t) [A]</text>
+          <polyline fill="none" stroke="#0f766e" stroke-width="2" points="48,162 112,122 192,162 256,122 320,156"/>
+          <line x1="112" y1="122" x2="112" y2="162" stroke="#dc2626" stroke-width="1.2" stroke-dasharray="2,2"/>
+          <text x="128" y="138" font-size="7.5" font-weight="700" fill="#dc2626">ΔI_L</text>
+          <text x="80" y="174" font-size="7.2" fill="#2563eb" text-anchor="middle">DT_s (斜率 +)</text>
+          <text x="152" y="174" font-size="7.2" fill="#64748b" text-anchor="middle">(1-D)T_s (斜率 -)</text>
+          <text x="184" y="192" font-size="7.4" font-weight="700" fill="#334155" text-anchor="middle">时间 t [μs] · 周期 T_s = 1/f_sw</text>
+
+          <!-- Right: Synchronous Boost -->
+          <rect x="358" y="6" width="334" height="196" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="525" y="22" font-size="9.5" font-weight="700" fill="#b45309" text-anchor="middle">同步 Boost（升压）拓扑与输出电容电流脉冲</text>
+          <line x1="378" y1="48" x2="412" y2="48" stroke="#1e293b" stroke-width="1.6"/>
+          <text x="390" y="42" font-size="8" font-weight="700" fill="#2563eb" text-anchor="middle">V_in [V]</text>
+          <path d="M 412 48 Q 418 38 424 48 Q 430 38 436 48 Q 442 38 448 48 Q 454 38 460 48" fill="none" stroke="#0f766e" stroke-width="1.9"/>
+          <text x="436" y="36" font-size="8" font-weight="700" fill="#0f766e" text-anchor="middle">L [H]</text>
+          <line x1="460" y1="48" x2="508" y2="48" stroke="#1e293b" stroke-width="1.6"/>
+          <circle cx="484" cy="48" r="2.5" fill="#1e293b"/>
+          <line x1="484" y1="48" x2="484" y2="64" stroke="#1e293b" stroke-width="1.5"/>
+          <rect x="466" y="64" width="36" height="17" rx="3" fill="#fffbeb" stroke="#d97706" stroke-width="1.4"/>
+          <text x="484" y="75.5" font-size="7.5" font-weight="700" fill="#b45309" text-anchor="middle">Q₁ (D)</text>
+          <line x1="484" y1="81" x2="484" y2="95" stroke="#1e293b" stroke-width="1.5"/>
+          <rect x="508" y="39" width="38" height="18" rx="3" fill="#f1f5f9" stroke="#64748b" stroke-width="1.3"/>
+          <text x="527" y="51" font-size="7.4" font-weight="700" fill="#475569" text-anchor="middle">Q₂ (1-D)</text>
+          <line x1="546" y1="48" x2="666" y2="48" stroke="#1e293b" stroke-width="1.6"/>
+          <text x="654" y="42" font-size="8" font-weight="700" fill="#b45309" text-anchor="middle">V_out [V]</text>
+          <!-- C + ESR -->
+          <circle cx="584" cy="48" r="2.5" fill="#1e293b"/>
+          <line x1="584" y1="48" x2="584" y2="57" stroke="#1e293b" stroke-width="1.4"/>
+          <rect x="579" y="57" width="10" height="14" fill="#fef3c7" stroke="#d97706" stroke-width="1.2"/>
+          <line x1="584" y1="71" x2="584" y2="78" stroke="#1e293b" stroke-width="1.4"/>
+          <line x1="575" y1="78" x2="593" y2="78" stroke="#1e3a8a" stroke-width="1.8"/>
+          <line x1="575" y1="83" x2="593" y2="83" stroke="#1e3a8a" stroke-width="1.8"/>
+          <text x="596" y="83" font-size="7.4" font-weight="700" fill="#1e3a8a">C, ESR</text>
+          <line x1="584" y1="83" x2="584" y2="95" stroke="#1e293b" stroke-width="1.4"/>
+          <circle cx="634" cy="48" r="2.5" fill="#1e293b"/>
+          <line x1="634" y1="48" x2="634" y2="60" stroke="#1e293b" stroke-width="1.4"/>
+          <rect x="628" y="60" width="12" height="24" fill="#ffffff" stroke="#334155" stroke-width="1.3"/>
+          <text x="644" y="75" font-size="7.4" font-weight="700" fill="#334155">R_L</text>
+          <line x1="634" y1="84" x2="634" y2="95" stroke="#1e293b" stroke-width="1.4"/>
+          <line x1="470" y1="95" x2="648" y2="95" stroke="#1e293b" stroke-width="1.5"/>
+
+          <!-- Waveform subplot inside Boost (pulsating diode/Q2 current -> larger output ripple) -->
+          <rect x="394" y="106" width="280" height="72" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
+          <line x1="394" y1="164" x2="674" y2="164" stroke="#94a3b8" stroke-width="0.9" stroke-dasharray="3,2"/>
+          <text x="390" y="167" font-size="7.2" fill="#475569" text-anchor="end">0 A</text>
+          <text x="372" y="142" font-size="7.4" font-weight="700" fill="#b45309" text-anchor="middle" transform="rotate(-90 372 142)">i_Q2(t) [A]</text>
+          <polyline fill="none" stroke="#d97706" stroke-width="2"
+            points="398,164 476,164 476,118 538,134 538,164 616,164 616,118 670,132"/>
+          <text x="438" y="158" font-size="7.2" fill="#64748b" text-anchor="middle">DT_s: 电容独自供电</text>
+          <text x="508" y="114" font-size="7.3" font-weight="700" fill="#dc2626" text-anchor="middle">脉动电流 → 大纹波</text>
+          <text x="534" y="192" font-size="7.4" font-weight="700" fill="#334155" text-anchor="middle">时间 t [μs] · 输出电流不连续导致 ESR 纹波显著大于 Buck</text>
+        </svg>
+        <div class="fig-cap">
+          <span class="zh">图 1：同步 Buck 与 Boost 拓扑及 CCM 稳态关键电流波形（横轴：时间 t [μs]，纵轴：电流 [A]）</span>
+          <span class="en">Fig. 1: Synchronous Buck &amp; Boost topologies and CCM waveforms (X-axis: time t [μs], Y-axis: current [A])</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="zh">关键稳态指标（CCM）</span><span class="en">CCM Steady-State Metric</span></th>
+              <th><span class="zh">Buck（降压变换器）</span><span class="en">Buck Converter</span></th>
+              <th><span class="zh">Boost（升压变换器）</span><span class="en">Boost Converter</span></th>
+              <th><span class="zh">变量与单位说明</span><span class="en">Variables &amp; Units</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-bold"><span class="zh">理想电压转换比 M(D)</span><span class="en">Ideal Conversion Ratio</span></td>
+              <td class="col-math">V<sub>out</sub> / V<sub>in</sub> = D</td>
+              <td class="col-math">V<sub>out</sub> / V<sub>in</sub> = 1 / (1 &minus; D)</td>
+              <td><b>D</b> [无量纲]：主开关管 Q<sub>1</sub> 占空比 (0 &lt; D &lt; 1)；<b>V<sub>in</sub>, V<sub>out</sub></b> [V]</td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">电感平均电流 I<sub>L,avg</sub></span><span class="en">Avg Inductor Current</span></td>
+              <td class="col-math">I<sub>L,avg</sub> = I<sub>out</sub></td>
+              <td class="col-math">I<sub>L,avg</sub> = I<sub>out</sub> / (1 &minus; D)</td>
+              <td><b>I<sub>out</sub></b> [A]：直流负载电流；Boost 电感电流高于负载电流</td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">电感电流纹波 &Delta;I<sub>L</sub></span><span class="en">Inductor Ripple &Delta;I<sub>L</sub></span></td>
+              <td class="col-math">&Delta;I<sub>L</sub> = V<sub>out</sub>(1 &minus; D) / (L &middot; f<sub>sw</sub>)</td>
+              <td class="col-math">&Delta;I<sub>L</sub> = V<sub>in</sub> &middot; D / (L &middot; f<sub>sw</sub>)</td>
+              <td><b>L</b> [H]：功率电感值；<b>f<sub>sw</sub></b> [Hz]：开关频率；工程常取 &Delta;I<sub>L</sub> &approx; 20%~40% I<sub>L,avg</sub></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">输出电压纹波 &Delta;V<sub>out</sub></span><span class="en">Output Voltage Ripple</span></td>
+              <td class="col-math">&Delta;V<sub>C</sub> = &Delta;I<sub>L</sub>/(8 C f<sub>sw</sub>)<br/>&Delta;V<sub>ESR</sub> = &Delta;I<sub>L</sub> &middot; R<sub>ESR</sub></td>
+              <td class="col-math">&Delta;V<sub>C</sub> = I<sub>out</sub> D / (C f<sub>sw</sub>)<br/>&Delta;V<sub>ESR</sub> = I<sub>L,pk</sub> &middot; R<sub>ESR</sub></td>
+              <td><b>C</b> [F]：输出电容；<b>R<sub>ESR</sub></b> [&Omega;]：电容等效串联电阻；Boost 脉动输出导致大 ESR 纹波</td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">CCM/DCM 临界电流</span><span class="en">CCM/DCM Boundary</span></td>
+              <td class="col-math">I<sub>crit</sub> = &Delta;I<sub>L</sub> / 2</td>
+              <td class="col-math">I<sub>crit</sub> = (1 &minus; D) &Delta;I<sub>L</sub> / 2</td>
+              <td>I<sub>out</sub> &lt; I<sub>crit</sub> 时进入断续模式 DCM（非同步整流下电感电流归零）</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>
+        <span class="zh">转换效率 &eta; 与主要损耗分量解析</span>
+        <span class="en">Power Conversion Efficiency &eta; &amp; Loss Breakdown</span>
+      </h3>
+      <div class="formula-box">
+        <div class="formula-eq">
+          &eta; = <span class="frac"><span class="num">P<sub>out</sub></span><span class="den">P<sub>out</sub> + P<sub>cond</sub> + P<sub>DCR</sub> + P<sub>sw</sub> + P<sub>gate</sub> + P<sub>Q</sub></span></span> &times; 100%
+          &nbsp;&nbsp;[%]
+        </div>
+        <div class="formula-vars">
+          <span class="zh"><strong>各损耗项 [W]：</strong><b>P<sub>cond</sub> = I<sub>L,rms</sub><sup>2</sup> R<sub>DS(on)</sub></b>（MOS 导通损耗，重负载主导）；<b>P<sub>DCR</sub> = I<sub>L,rms</sub><sup>2</sup> R<sub>DCR</sub></b>（电感直流铜损）；<b>P<sub>sw</sub> &approx; &frac12; V<sub>sw</sub> I<sub>L,avg</sub> (t<sub>r</sub>+t<sub>f</sub>) f<sub>sw,eff</sub></b>（开关交叠损耗，随 f<sub>sw</sub> 线性上升）；<b>P<sub>gate</sub> = Q<sub>g,tot</sub> V<sub>drv</sub> f<sub>sw,eff</sub></b>（栅极驱动损耗）；<b>P<sub>Q</sub> = V<sub>in</sub> I<sub>Q</sub></b>（控制器静态功耗，轻负载主导）。</span>
+          <span class="en"><strong>Loss Components [W]:</strong> <b>P<sub>cond</sub> = I<sub>L,rms</sub><sup>2</sup> R<sub>DS(on)</sub></b> (MOSFET conduction, heavy-load dominant); <b>P<sub>DCR</sub> = I<sub>L,rms</sub><sup>2</sup> R<sub>DCR</sub></b> (inductor copper loss); <b>P<sub>sw</sub> &approx; &frac12; V<sub>sw</sub> I<sub>L,avg</sub>(t<sub>r</sub>+t<sub>f</sub>)f<sub>sw,eff</sub></b> (switching crossover loss); <b>P<sub>gate</sub> = Q<sub>g,tot</sub> V<sub>drv</sub> f<sub>sw,eff</sub></b> (gate drive); <b>P<sub>Q</sub> = V<sub>in</sub> I<sub>Q</sub></b> (quiescent, light-load dominant).</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== NEW SECTION: PWM vs PFM ==================== -->
+    <article class="section-card" id="pwm-pfm">
+      <h2>
+        <span class="zh">二、 PWM 与 PFM 控制模式深度对比（轻载效率与 EMI 权衡）</span>
+        <span class="en">2. PWM vs. PFM Control Modes: Light-Load Efficiency &amp; EMI Trade-offs</span>
+      </h2>
+      <p class="intro-p">
+        <span class="zh">在轻载（如待机 I<sub>out</sub> &lt; 100 mA）下，定频 <strong>FPWM（强制 PWM）</strong>仍以完整 f<sub>sw</sub> 持续开关，固定驱动与交叠损耗使效率跌破 60%。<strong>PFM（脉冲频率调制 / 跳脉冲 / COT）</strong>配合 <strong>ZCD（过零检测）</strong>仅在 V<sub>out</sub> 跌破下阈值时发一次脉冲、其余时间休眠，令有效开关频率 <b>f<sub>sw,eff</sub> &prop; I<sub>out</sub></b>，将轻载效率提升至 85%~90%+。</span>
+        <span class="en">At light loads (&lt; 100 mA), fixed-frequency <strong>FPWM</strong> suffers from constant gate-drive and switching losses, dropping efficiency below 60%. <strong>PFM (Pulse Frequency Modulation / Pulse-Skipping / COT)</strong> with <strong>Zero-Current Detection (ZCD)</strong> scales effective switching frequency linearly with load (<b>f<sub>sw,eff</sub> &prop; I<sub>out</sub></b>), boosting light-load efficiency to 85–90%+.</span>
+      </p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 700 206" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
+          <rect x="6" y="5" width="336" height="196" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="174" y="19" font-size="8.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">Light-Load Waveforms: FPWM vs. PFM [Time t: μs]</text>
+          <rect x="44" y="27" width="286" height="66" fill="#f8fafc" stroke="#e2e8f0" stroke-width="0.8"/>
+          <text x="18" y="60" font-size="7.1" font-weight="700" fill="#2563eb" text-anchor="middle" transform="rotate(-90 18 60)">FPWM i_L [A]</text>
+          <line x1="44" y1="68" x2="330" y2="68" stroke="#94a3b8" stroke-width="0.8" stroke-dasharray="3,2"/>
+          <text x="41" y="71" font-size="6.8" fill="#475569" text-anchor="end">0 A</text>
+          <polyline fill="none" stroke="#2563eb" stroke-width="1.6"
+            points="48,78 62,48 84,78 98,48 120,78 134,48 156,78 170,48 192,78 206,48 228,78 242,48 264,78 278,48 300,78 314,48 328,74"/>
+          <text x="188" y="38" font-size="7" font-weight="700" fill="#dc2626" text-anchor="middle">Fixed high f_sw: continuous switching + negative current loss</text>
+          <text x="188" y="88" font-size="6.8" fill="#475569" text-anchor="middle">Pros: Fixed spectrum (easy EMI), low ripple (~5–10 mV)</text>
+
+          <rect x="44" y="102" width="286" height="74" fill="#f0fdfa" stroke="#99f6e4" stroke-width="0.9"/>
+          <text x="18" y="139" font-size="7.1" font-weight="700" fill="#0f766e" text-anchor="middle" transform="rotate(-90 18 139)">PFM i_L [A] / ΔV</text>
+          <line x1="44" y1="154" x2="330" y2="154" stroke="#94a3b8" stroke-width="0.8" stroke-dasharray="3,2"/>
+          <text x="41" y="157" font-size="6.8" fill="#475569" text-anchor="end">0 A</text>
+          <polyline fill="none" stroke="#0f766e" stroke-width="1.9"
+            points="48,154 62,154 74,118 92,154 206,154 218,118 236,154 326,154"/>
+          <polyline fill="none" stroke="#d97706" stroke-width="1.3" stroke-dasharray="3,2"
+            points="48,136 62,144 82,124 206,144 226,124 326,141"/>
+          <text x="149" y="148" font-size="7" font-weight="700" fill="#0f766e" text-anchor="middle">Sleep (ZCD off, zero switching loss)</text>
+          <text x="188" y="113" font-size="7" font-weight="700" fill="#b45309" text-anchor="middle">Dashed: PFM hysteretic ΔV_out (~20–40 mV)</text>
+          <text x="188" y="170" font-size="6.8" fill="#0f766e" text-anchor="middle">f_sw,eff ∝ I_out: high efficiency, variable spectrum</text>
+          <text x="187" y="192" font-size="7.3" font-weight="700" fill="#334155" text-anchor="middle">Time t [μs]</text>
+
+          <rect x="352" y="5" width="342" height="196" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="523" y="19" font-size="8.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">Efficiency η [%] vs. Load I_out [A] (12V→3.3V Buck)</text>
+          <rect x="398" y="28" width="284" height="142" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
+          <g stroke="#e2e8f0" stroke-width="0.7">
+            <line x1="398" y1="56.4" x2="682" y2="56.4"/><line x1="398" y1="84.8" x2="682" y2="84.8"/>
+            <line x1="398" y1="113.2" x2="682" y2="113.2"/><line x1="398" y1="141.6" x2="682" y2="141.6"/>
+            <line x1="469" y1="28" x2="469" y2="170"/><line x1="540" y1="28" x2="540" y2="170"/><line x1="611" y1="28" x2="611" y2="170"/>
+          </g>
+          <g font-size="7.1" fill="#475569" text-anchor="end">
+            <text x="393" y="31">100%</text><text x="393" y="59">90%</text><text x="393" y="88">80%</text>
+            <text x="393" y="116">70%</text><text x="393" y="144">60%</text><text x="393" y="172">50%</text>
+          </g>
+          <text x="364" y="99" font-size="7.6" font-weight="700" fill="#1e3a8a" text-anchor="middle" transform="rotate(-90 364 99)">Efficiency η [%]</text>
+          <path d="M 404,64 C 436,52 475,44 522,42 C 568,40 622,46 676,54" fill="none" stroke="#0f766e" stroke-width="2.2"/>
+          <path d="M 404,142 C 434,92 472,52 522,42" fill="none" stroke="#2563eb" stroke-width="1.9" stroke-dasharray="4,2"/>
+          <path d="M 404,158 C 440,110 480,66 535,55 C 588,51 635,57 676,65" fill="none" stroke="#d97706" stroke-width="1.6" stroke-dasharray="5,2"/>
+          <line x1="522" y1="28" x2="522" y2="170" stroke="#0f766e" stroke-width="1" stroke-dasharray="3,2"/>
+          <text x="522" y="38" font-size="6.9" font-weight="700" fill="#0f766e" text-anchor="middle">PFM ↔ PWM</text>
+          <text x="454" y="39" font-size="7" font-weight="700" fill="#0f766e" text-anchor="middle">Auto PFM (85–90%+)</text>
+          <text x="466" y="102" font-size="7" font-weight="700" fill="#2563eb">FPWM 500kHz</text>
+          <text x="585" y="75" font-size="7" font-weight="700" fill="#b45309">FPWM 2MHz</text>
+          <g font-size="7.1" fill="#475569" text-anchor="middle">
+            <text x="398" y="181">0.01</text><text x="469" y="181">0.1</text><text x="540" y="181">1.0</text>
+            <text x="611" y="181">3.0</text><text x="682" y="181">6.0</text>
+          </g>
+          <text x="540" y="193" font-size="7.4" font-weight="700" fill="#334155" text-anchor="middle">Load Current I_out [A] (log scale)</text>
+        </svg>
+        <div class="fig-cap">
+          <span class="zh">图 2：轻载 FPWM 与 PFM 时域波形对比（左，[A]/[mV] vs [μs]）及效率 η [%] vs 负载 I<sub>out</sub> [A] 曲线（右）</span>
+          <span class="en">Fig. 2: Light-load FPWM vs. PFM waveforms (left) and Efficiency &eta; [%] vs. Load I<sub>out</sub> [A] (right)</span>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card teal">
+          <div class="card-title"><span class="zh">PFM 工作机制（COT / 跳脉冲）</span><span class="en">PFM Mechanism (COT / Pulse-Skip)</span></div>
+          <p><span class="zh">固定导通时间 t<sub>on</sub> 或峰值限流 I<sub>pk,PFM</sub>，当电感电流归零时 ZCD 关断续流管防倒灌，芯片进入微安级休眠直到 V<sub>out</sub> 跌至下阈值。</span><span class="en">Uses fixed on-time or peak current limit with ZCD to prevent reverse current, sleeping at &mu;A quiescent current between pulses.</span></p>
+        </div>
+        <div class="card amber">
+          <div class="card-title"><span class="zh">PFM 的代价：纹波与音频/EMI</span><span class="en">PFM Trade-offs: Ripple &amp; Audio EMI</span></div>
+          <p><span class="zh">PFM 纹波略大（20~40 mV），且随负载变化的开关频率可能落入 20 Hz~20 kHz 音频段（引起陶瓷电容啸叫）或干扰 RF/ADC 模拟轨。</span><span class="en">Produces slightly higher ripple (20–40 mV) and variable frequency that may enter the 20 Hz–20 kHz audio band or disturb RF/ADC rails.</span></p>
+        </div>
+        <div class="card blue">
+          <div class="card-title"><span class="zh">工程最佳实践：Auto PWM/PFM</span><span class="en">Best Practice: Auto PWM/PFM</span></div>
+          <p><span class="zh">电池/消费类设备默认启用 Auto PWM/PFM（轻载省电、重载切回定频 PWM），对噪声敏感的射频/PLL 供电轨则通过 MODE 引脚锁定 FPWM。</span><span class="en">Use Auto PWM/PFM for battery life; pull MODE pin to FPWM for noise-sensitive RF, PLL, or precision analog rails.</span></p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== SECTION 2: STATE-SPACE AVERAGING ==================== -->
+    <article class="section-card" id="ssa">
+      <h2>
+        <span class="zh">二、 状态空间平均法（State-Space Averaging）与小信号模型</span>
+        <span class="en">2. State-Space Averaging &amp; Small-Signal Plant Transfer Functions</span>
+      </h2>
+      <p class="intro-p">
+        <span class="zh">选取电感电流与电容电压为状态向量 <b>x(t) = [i<sub>L</sub>(t), v<sub>C</sub>(t)]<sup>T</sup></b>，分别列出主开关导通（持续 DT<sub>s</sub>）与关断（持续 (1&minus;D)T<sub>s</sub>）两个线性时不变子电路的状态方程，再在一个开关周期内加权平均并施加小信号扰动（d = D + d&#771;, x = X + x&#771;）：</span>
+        <span class="en">Choosing inductor current and capacitor voltage as the state vector <b>x(t) = [i<sub>L</sub>(t), v<sub>C</sub>(t)]<sup>T</sup></b>, we write LTI state equations for the ON (DT<sub>s</sub>) and OFF ((1&minus;D)T<sub>s</sub>) intervals, average over one period, and linearize around the DC operating point (d = D + d&#771;, x = X + x&#771;):</span>
+      </p>
+
+      <div class="formula-box">
+        <div class="formula-eq">
+          <b>ON (DT<sub>s</sub>):</b> &nbsp; x&#775; = A<sub>1</sub>x + B<sub>1</sub>v<sub>in</sub> &nbsp;&nbsp;|&nbsp;&nbsp;
+          <b>OFF (D'T<sub>s</sub>):</b> &nbsp; x&#775; = A<sub>2</sub>x + B<sub>2</sub>v<sub>in</sub> &nbsp;&nbsp;&rArr;&nbsp;&nbsp;
+          <b>平均化:</b> &nbsp; x&#775; = [dA<sub>1</sub> + (1&minus;d)A<sub>2</sub>]x + [dB<sub>1</sub> + (1&minus;d)B<sub>2</sub>]v<sub>in</sub>
+        </div>
+        <div class="formula-eq" style="margin-top:4px;">
+          <b>小信号控制-输出传函：</b> &nbsp;
+          G<sub>vd</sub>(s) = <span class="frac"><span class="num">v&#771;<sub>out</sub>(s)</span><span class="den">d&#771;(s)</span></span> = C&#772;(sI &minus; A&#772;)<sup>&minus;1</sup>[(A<sub>1</sub> &minus; A<sub>2</sub>)X + (B<sub>1</sub> &minus; B<sub>2</sub>)V<sub>in</sub>] + (C<sub>1</sub> &minus; C<sub>2</sub>)X
+          &nbsp;&nbsp;[V]
+        </div>
+        <div class="formula-vars">
+          <span class="zh"><strong>矩阵与变量说明：</strong><b>A&#772; = DA<sub>1</sub> + D'A<sub>2</sub></b>（2&times;2 平均系统矩阵，决定极点特征方程 det(sI &minus; A&#772;) = 0）；<b>X = &minus;A&#772;<sup>&minus;1</sup>B&#772;V<sub>in</sub></b>（稳态 DC 解 [I<sub>L</sub>, V<sub>C</sub>]<sup>T</sup>）；<b>G<sub>vd</sub>(s)</b> [V]（占空比小扰动 d&#771; [无量纲] 到输出电压 v&#771;<sub>out</sub> [V] 的传递函数）。</span>
+          <span class="en"><strong>Variables:</strong> <b>A&#772; = DA<sub>1</sub> + D'A<sub>2</sub></b> (2&times;2 averaged system matrix whose eigenvalues give the plant poles); <b>X = &minus;A&#772;<sup>&minus;1</sup>B&#772;V<sub>in</sub></b> (DC steady-state vector); <b>G<sub>vd</sub>(s)</b> [V] (control-to-output transfer function from duty perturbation d&#771; to v&#771;<sub>out</sub> [V]).</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card blue">
+          <div class="card-title"><span class="zh">Buck 控制-输出传函 G<sub>vd,Buck</sub>(s)</span><span class="en">Buck Control-to-Output G<sub>vd,Buck</sub>(s)</span></div>
+          <div class="formula-eq" style="font-size:14.5px;margin:6px 0;">
+            G<sub>vd,Buck</sub>(s) = V<sub>in</sub> &middot; <span class="frac"><span class="num">1 + s / &omega;<sub>ESR</sub></span><span class="den">1 + s/(Q&omega;<sub>0</sub>) + s<sup>2</sup>/&omega;<sub>0</sub><sup>2</sup></span></span> &nbsp;[V]
+          </div>
+          <p><span class="zh"><b>&omega;<sub>0</sub> = 1/&radic;(LC)</b> [rad/s]（固定双极点，不随 D 变化）；<b>&omega;<sub>ESR</sub> = 1/(R<sub>ESR</sub>C)</b> [rad/s]（左半平面零点，提供 +90&deg; 相位抬升）；<b>无 RHP 零点</b>，易于高带宽稳定补偿。</span>
+          <span class="en">Fixed LC double pole <b>&omega;<sub>0</sub> = 1/&radic;(LC)</b> [rad/s]; LHP ESR zero <b>&omega;<sub>ESR</sub> = 1/(R<sub>ESR</sub>C)</b> [rad/s]; <b>no RHP zero</b>, allowing wide loop bandwidth.</span></p>
+        </div>
+
+        <div class="card amber">
+          <div class="card-title"><span class="zh">Boost 控制-输出传函 G<sub>vd,Boost</sub>(s)</span><span class="en">Boost Control-to-Output G<sub>vd,Boost</sub>(s)</span></div>
+          <div class="formula-eq" style="font-size:14.5px;margin:6px 0;">
+            G<sub>vd,Boost</sub>(s) = <span class="frac"><span class="num">V<sub>out</sub></span><span class="den">1 &minus; D</span></span> &middot; <span class="frac"><span class="num">(1 + s/&omega;<sub>ESR</sub>)(1 &minus; s/&omega;<sub>RHP</sub>)</span><span class="den">1 + s/(Q&omega;<sub>0</sub>) + s<sup>2</sup>/&omega;<sub>0</sub><sup>2</sup></span></span> &nbsp;[V]
+          </div>
+          <p><span class="zh">有效电感 L<sub>e</sub> = L/(1&minus;D)<sup>2</sup> 使主极点 <b>&omega;<sub>0</sub> = (1&minus;D)/&radic;(LC)</b> 随 D 移动；更致命的是存在<b>右半平面零点 &omega;<sub>RHP</sub> = R<sub>L</sub>(1&minus;D)<sup>2</sup>/L</b> [rad/s]（物理根源：增大 D 先缩短向输出供电的时间，导致输出先短暂下跌再上升）。</span>
+          <span class="en">Effective inductance L<sub>e</sub> = L/(1&minus;D)<sup>2</sup> shifts <b>&omega;<sub>0</sub> = (1&minus;D)/&radic;(LC)</b> with D, and introduces a <b>Right-Half-Plane Zero &omega;<sub>RHP</sub> = R<sub>L</sub>(1&minus;D)<sup>2</sup>/L</b> [rad/s] (increasing D momentarily drops output power before inductor current ramps up).</span></p>
+        </div>
+      </div>
+
+      <!-- Figure 2: Buck vs Boost Plant Bode Plot -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
+          <rect x="64" y="12" width="600" height="98" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <g stroke="#e2e8f0" stroke-width="0.8">
+            <line x1="64" y1="36.5" x2="664" y2="36.5"/><line x1="64" y1="61" x2="664" y2="61"/>
+            <line x1="64" y1="85.5" x2="664" y2="85.5"/>
+          </g>
+          <g font-size="7.6" fill="#475569" text-anchor="end">
+            <text x="58" y="16">+40</text><text x="58" y="40">+20</text><text x="58" y="64">0</text>
+            <text x="58" y="88">-20</text><text x="58" y="112">-40</text>
+          </g>
+          <text x="18" y="61" font-size="8" font-weight="700" fill="#1e3a8a" text-anchor="middle" transform="rotate(-90 18 61)">|G_vd(jω)| [dB]</text>
+
+          <!-- Vertical markers: f0 (230), f_RHP (400), f_ESR (520) -->
+          <line x1="230" y1="12" x2="230" y2="224" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/>
+          <line x1="400" y1="12" x2="400" y2="224" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="3,2"/>
+          <line x1="520" y1="12" x2="520" y2="224" stroke="#0f766e" stroke-width="1" stroke-dasharray="3,2"/>
+
+          <!-- Buck Mag (blue): flat +20dB, resonant peak at f0(230), -40dB/dec to f_ESR(520), then -20dB/dec -->
+          <path d="M 72,38 L 195,38 C 216,38 224,22 230,22 C 236,22 246,42 275,54 L 520,94 L 656,108" fill="none" stroke="#2563eb" stroke-width="2.1"/>
+          <!-- Boost Mag (amber): higher DC gain +28dB, resonant peak, -40dB/dec until f_RHP(400), then -20dB/dec (+20dB/dec lift!), then flat at f_ESR(520) -->
+          <path d="M 72,26 L 195,26 C 216,26 224,14 230,14 C 236,14 246,34 275,46 L 400,72 L 520,82 L 656,82" fill="none" stroke="#d97706" stroke-width="2.1"/>
+
+          <text x="135" y="21" font-size="7.6" font-weight="700" fill="#b45309">Boost |G_vd| (RHP 零点抬升增益)</text>
+          <text x="135" y="49" font-size="7.6" font-weight="700" fill="#2563eb">Buck |G_vd| (-40 → -20 dB/dec)</text>
+
+          <!-- Bottom: Phase [deg] -->
+          <rect x="64" y="124" width="600" height="100" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <g stroke="#e2e8f0" stroke-width="0.8">
+            <line x1="64" y1="149" x2="664" y2="149"/><line x1="64" y1="174" x2="664" y2="174"/>
+            <line x1="64" y1="199" x2="664" y2="199"/>
+          </g>
+          <line x1="64" y1="199" x2="664" y2="199" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="4,3"/>
+          <g font-size="7.6" fill="#475569" text-anchor="end">
+            <text x="58" y="128">0°</text><text x="58" y="152">-60°</text><text x="58" y="177">-120°</text>
+            <text x="58" y="202">-180°</text><text x="58" y="226">-240°</text>
+          </g>
+          <text x="18" y="174" font-size="8" font-weight="700" fill="#0f766e" text-anchor="middle" transform="rotate(-90 18 174)">∠G_vd(jω) [deg]</text>
+
+          <!-- Buck phase (blue): 0 -> sharp drop to -180 at f0(230) -> rises toward -90 at f_ESR(520) -->
+          <path d="M 72,126 L 190,127 C 218,130 226,162 230,174 C 234,186 248,197 300,198 L 430,196 C 485,190 520,176 580,164 L 656,158" fill="none" stroke="#2563eb" stroke-width="2.1"/>
+          <!-- Boost phase (amber): drops to -180 at f0, then RHP zero at 400 drops it FURTHER toward -270 deg! -->
+          <path d="M 72,126 L 190,127 C 218,130 226,162 230,174 C 234,186 248,197 310,199 C 365,204 395,214 435,220 L 520,218 C 570,210 615,202 656,199" fill="none" stroke="#d97706" stroke-width="2.1"/>
+
+          <rect x="408" y="182" width="166" height="22" rx="3" fill="#fef2f2" stroke="#dc2626" stroke-width="0.9"/>
+          <text x="491" y="191.5" font-size="7.4" font-weight="700" fill="#dc2626" text-anchor="middle">Boost RHP 零点：增益上翘 + 相位再跌 -90°</text>
+          <text x="491" y="200.5" font-size="7.1" fill="#991b1b" text-anchor="middle">强制限制带宽 f_c ≤ f_RHP / 3</text>
+
+          <g font-size="7.8" font-weight="700" text-anchor="middle">
+            <text x="230" y="236" fill="#334155">LC 双极点 f₀</text>
+            <text x="400" y="236" fill="#dc2626">Boost RHP 零点 f_RHP</text>
+            <text x="520" y="236" fill="#0f766e">ESR 零点 f_ESR</text>
+          </g>
+          <text x="664" y="246" font-size="7.8" font-weight="700" fill="#334155" text-anchor="end">Frequency f [Hz] (log scale)</text>
+        </svg>
+        <div class="fig-cap">
+          <span class="zh">图 2：Buck 与 Boost 电压模式功率级 G<sub>vd</sub>(j&omega;) 波特图对比（纵轴：[dB] 与 [deg]，横轴：频率 [Hz]）</span>
+          <span class="en">Fig. 2: Voltage-mode plant G<sub>vd</sub>(j&omega;) Bode plot comparing Buck vs. Boost RHP-zero phase drop</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== SECTION 3: COMPENSATION STRATEGY ==================== -->
+    <article class="section-card" id="comp">
+      <h2>
+        <span class="zh">四、 控制架构与环路补偿策略（Type-II / Type-III &amp; 斜坡补偿）</span>
+        <span class="en">4. Control Architectures &amp; Loop Compensation (Type-II / Type-III &amp; Slope Comp)</span>
+      </h2>
+
+      <!-- Op-Amp Compensator + Slope Comp Diagrams -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 700 164" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
+          <rect x="6" y="4" width="336" height="156" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="174" y="18" font-size="8.3" font-weight="700" fill="#1e3a8a" text-anchor="middle">Type-III Op-Amp Compensator (Remove dashed = Type-II)</text>
+          <text x="24" y="90" font-size="7.5" font-weight="700" fill="#0f766e" text-anchor="middle">V_out [V]</text>
+          <line x1="44" y1="87" x2="62" y2="87" stroke="#1e293b" stroke-width="1.5"/>
+          <rect x="62" y="81" width="32" height="12" fill="#eff6ff" stroke="#2563eb" stroke-width="1.3"/>
+          <text x="78" y="90" font-size="7" font-weight="700" fill="#1e3a8a" text-anchor="middle">R₁</text>
+          <line x1="94" y1="87" x2="152" y2="87" stroke="#1e293b" stroke-width="1.5"/>
+          <rect x="52" y="54" width="90" height="22" rx="3" fill="#fffbeb" stroke="#d97706" stroke-width="1" stroke-dasharray="3,2"/>
+          <line x1="56" y1="87" x2="56" y2="65" stroke="#d97706" stroke-width="1.2"/><line x1="56" y1="65" x2="68" y2="65" stroke="#d97706" stroke-width="1.2"/>
+          <rect x="68" y="60" width="24" height="10" fill="#ffffff" stroke="#d97706" stroke-width="1.1"/>
+          <text x="80" y="68" font-size="6.6" font-weight="700" fill="#b45309" text-anchor="middle">R₃</text>
+          <line x1="92" y1="65" x2="108" y2="65" stroke="#d97706" stroke-width="1.2"/>
+          <line x1="108" y1="59" x2="108" y2="71" stroke="#d97706" stroke-width="1.6"/><line x1="113" y1="59" x2="113" y2="71" stroke="#d97706" stroke-width="1.6"/>
+          <text x="125" y="68" font-size="6.8" font-weight="700" fill="#b45309">C₃</text>
+          <line x1="113" y1="65" x2="138" y2="65" stroke="#d97706" stroke-width="1.2"/><line x1="138" y1="65" x2="138" y2="87" stroke="#d97706" stroke-width="1.2"/>
+          <text x="97" y="50" font-size="6.6" font-weight="700" fill="#b45309" text-anchor="middle">Type-III extra (ω_z2, ω_p2)</text>
+          <line x1="146" y1="87" x2="146" y2="110" stroke="#1e293b" stroke-width="1.2"/>
+          <rect x="141" y="110" width="10" height="22" fill="#f8fafc" stroke="#64748b" stroke-width="1.1"/>
+          <text x="128" y="124" font-size="6.8" fill="#475569">R_bot</text>
+          <line x1="146" y1="132" x2="146" y2="144" stroke="#1e293b" stroke-width="1.2"/><line x1="138" y1="144" x2="154" y2="144" stroke="#1e293b" stroke-width="1.4"/>
+          <polygon points="152,74 152,124 206,99" fill="#eff6ff" stroke="#1e3a8a" stroke-width="1.6"/>
+          <text x="160" y="90" font-size="9" font-weight="700" fill="#dc2626">-</text><text x="160" y="113" font-size="8.5" font-weight="700" fill="#0f766e">+</text>
+          <line x1="152" y1="110" x2="122" y2="110" stroke="#0f766e" stroke-width="1.3"/>
+          <text x="100" y="113" font-size="7.2" font-weight="700" fill="#0f766e" text-anchor="middle">V_ref [V]</text>
+          <line x1="206" y1="99" x2="292" y2="99" stroke="#1e293b" stroke-width="1.6"/>
+          <text x="314" y="102" font-size="7.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">V_comp [V]</text>
+          <line x1="146" y1="87" x2="146" y2="34" stroke="#1e293b" stroke-width="1.3"/><line x1="268" y1="99" x2="268" y2="34" stroke="#1e293b" stroke-width="1.3"/>
+          <line x1="146" y1="34" x2="202" y2="34" stroke="#1e293b" stroke-width="1.3"/>
+          <line x1="202" y1="28" x2="202" y2="40" stroke="#0f766e" stroke-width="1.8"/><line x1="208" y1="28" x2="208" y2="40" stroke="#0f766e" stroke-width="1.8"/>
+          <text x="205" y="25" font-size="7" font-weight="700" fill="#0f766e" text-anchor="middle">C₂ [F]</text>
+          <line x1="208" y1="34" x2="268" y2="34" stroke="#1e293b" stroke-width="1.3"/>
+          <line x1="146" y1="54" x2="170" y2="54" stroke="#1e293b" stroke-width="1.3"/>
+          <rect x="170" y="48" width="28" height="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2"/>
+          <text x="184" y="57" font-size="6.9" font-weight="700" fill="#0f766e" text-anchor="middle">R₂</text>
+          <line x1="198" y1="54" x2="220" y2="54" stroke="#1e293b" stroke-width="1.3"/>
+          <line x1="220" y1="48" x2="220" y2="60" stroke="#0f766e" stroke-width="1.8"/><line x1="226" y1="48" x2="226" y2="60" stroke="#0f766e" stroke-width="1.8"/>
+          <text x="242" y="57" font-size="7" font-weight="700" fill="#0f766e">C₁</text>
+          <line x1="226" y1="54" x2="268" y2="54" stroke="#1e293b" stroke-width="1.3"/>
+          <text x="245" y="148" font-size="6.8" fill="#64748b" text-anchor="middle">Units: R [Ω], C [F]</text>
+
+          <rect x="352" y="4" width="342" height="156" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="523" y="18" font-size="8.3" font-weight="700" fill="#b45309" text-anchor="middle">PCM Slope Compensation (D &gt; 0.5) [i_L: A vs. Time: μs]</text>
+          <rect x="396" y="26" width="286" height="110" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
+          <text x="364" y="81" font-size="7.3" font-weight="700" fill="#b45309" text-anchor="middle" transform="rotate(-90 364 81)">Inductor i_L(t) [A]</text>
+          <line x1="396" y1="44" x2="532" y2="44" stroke="#dc2626" stroke-width="1.1" stroke-dasharray="3,2"/>
+          <text x="464" y="39" font-size="6.8" font-weight="700" fill="#dc2626" text-anchor="middle">No Slope Comp: Sub-harmonic Osc.</text>
+          <polyline fill="none" stroke="#dc2626" stroke-width="1.7" points="402,116 446,44 462,90 486,44 514,124 530,84"/>
+          <line x1="538" y1="26" x2="538" y2="136" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3,2"/>
+          <polyline fill="none" stroke="#0f766e" stroke-width="1.2" stroke-dasharray="3,2" points="544,40 606,56 606,40 668,56"/>
+          <text x="610" y="38" font-size="6.8" font-weight="700" fill="#0f766e" text-anchor="middle">With Slope m_a ≥ 0.5m₂: Stable</text>
+          <polyline fill="none" stroke="#0f766e" stroke-width="1.8" points="544,114 588,51 606,102 652,52 674,102"/>
+          <text x="539" y="150" font-size="7.3" font-weight="700" fill="#334155" text-anchor="middle">Time t [μs] (D &gt; 0.5 requires slope compensation in PCM)</text>
+        </svg>
+        <div class="fig-cap">
+          <span class="zh">图 4：Type-II / Type-III 运放补偿电路（左，R [Ω], C [F]）与峰值电流模式斜坡补偿抑制次谐波振荡波形（右，[A] vs [μs]）</span>
+          <span class="en">Fig. 4: Type-II/III op-amp compensator schematic (left) and PCM slope compensation damping sub-harmonic oscillation (right)</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card teal">
+          <div class="card-title"><span class="zh">Type-II 补偿器（适用：峰值电流模式 PCM / 大 ESR 电压模式）</span><span class="en">Type-II Compensator (Peak Current Mode / High-ESR VM)</span></div>
+          <div class="formula-eq" style="font-size:14px;margin:6px 0;">
+            G<sub>c,II</sub>(s) = <span class="frac"><span class="num">&omega;<sub>i</sub></span><span class="den">s</span></span> &middot; <span class="frac"><span class="num">1 + s/&omega;<sub>z1</sub></span><span class="den">1 + s/&omega;<sub>p1</sub></span></span>
+          </div>
+          <ul>
+            <li><span class="zh"><b>结构：</b>1 个原点积分极点（消除直流稳态误差）+ 1 个零点（最大提供 +90&deg; 相位提升）+ 1 个高频极点（滤除开关噪声）。</span><span class="en">1 origin pole (zero DC error) + 1 zero (up to +90&deg; phase boost) + 1 HF noise pole.</span></li>
+            <li><span class="zh"><b>电流模式优势：</b>电流内环把电感变成受控电流源，功率级退化为<b>一阶单极点系统</b>（仅 &minus;90&deg; 相移），Type-II 即可轻松获得 60&deg;+ 相位裕度；注意 D &gt; 0.5 时必须加入<b>斜坡补偿</b>（m<sub>a</sub> &ge; &frac12; m<sub>2</sub>）抑制次谐波振荡。</span><span class="en">Current inner loop reduces the plant to a 1st-order system (&minus;90&deg;); requires slope compensation (m<sub>a</sub> &ge; &frac12; m<sub>2</sub>) for D &gt; 0.5 to prevent sub-harmonic oscillation.</span></li>
+          </ul>
+        </div>
+
+        <div class="card blue">
+          <div class="card-title"><span class="zh">Type-III 补偿器（适用：陶瓷电容低 ESR 电压模式 VM）</span><span class="en">Type-III Compensator (Low-ESR Voltage Mode)</span></div>
+          <div class="formula-eq" style="font-size:14px;margin:6px 0;">
+            G<sub>c,III</sub>(s) = <span class="frac"><span class="num">&omega;<sub>i</sub></span><span class="den">s</span></span> &middot; <span class="frac"><span class="num">(1 + s/&omega;<sub>z1</sub>)(1 + s/&omega;<sub>z2</sub>)</span><span class="den">(1 + s/&omega;<sub>p1</sub>)(1 + s/&omega;<sub>p2</sub>)</span></span>
+          </div>
+          <ul>
+            <li><span class="zh"><b>结构：</b>1 个原点极点 + <b>2 个零点</b>（置在 LC 谐振频率 f<sub>0</sub> 附近，提供高达 +180&deg; 相位抬升，抵消 LC 双极点 &minus;180&deg; 骤降）+ <b>2 个高频极点</b>（f<sub>p1</sub> 抵消 f<sub>ESR</sub>，f<sub>p2</sub> 置于 f<sub>sw</sub>/2 抑制开关纹波）。</span><span class="en">1 origin pole + <b>2 zeros</b> near f<sub>0</sub> (up to +180&deg; boost to cancel LC double pole) + <b>2 HF poles</b> (at f<sub>ESR</sub> and f<sub>sw</sub>/2).</span></li>
+            <li><span class="zh"><b>稳定判据：</b>① 穿越频率 f<sub>c</sub> &le; f<sub>sw</sub>/10（Boost 还须 f<sub>c</sub> &le; f<sub>RHP</sub>/3）；② 穿越斜率 &minus;20 dB/dec；③ <b>PM &ge; 50&deg;~65&deg;</b>，<b>GM &ge; 10 dB</b>。</span><span class="en">Stability targets: f<sub>c</sub> &le; f<sub>sw</sub>/10 (and &le; f<sub>RHP</sub>/3 for Boost), &minus;20 dB/dec crossover, <b>PM &ge; 50&deg;–65&deg;</b>, <b>GM &ge; 10 dB</b>.</span></li>
+          </ul>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== SECTION 4: INTERACTIVE DC/DC CALCULATOR ==================== -->
+    <article class="section-card" id="dc-calc">
+      <h2>
+        <span class="zh">四、 交互式 DC/DC（Buck / Boost）稳定性与效率计算器</span>
+        <span class="en">4. Interactive DC/DC (Buck / Boost) Stability &amp; Efficiency Calculator</span>
+      </h2>
+      <p class="intro-p">
+        <span class="zh">选择拓扑与控制模式并输入关键电路参数，计算器将基于精确复频域环路传函 T(j&omega;) 与功率损耗模型，实时给出<b>相位裕度（PM）、增益裕度（GM）、预估效率（&eta;）、纹波、CCM/DCM 状态与 Boost RHP 零点限制</b>：</span>
+        <span class="en">Select topology and control mode, adjust circuit parameters, and compute real-time <b>Phase Margin (PM), Gain Margin (GM), Estimated Efficiency (&eta;), Current/Voltage Ripple, CCM/DCM status, and Boost RHP-zero limit</b>:</span>
+      </p>
+
+      <div>
+        <div class="seg-group" role="group" aria-label="Topology">
+          <button type="button" class="seg-btn topo-btn active" data-topo="buck">Buck (降压)</button>
+          <button type="button" class="seg-btn topo-btn" data-topo="boost">Boost (升压)</button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Control Mode">
+          <button type="button" class="seg-btn ctrl-btn active" data-ctrl="vm">Type-III 电压模式 (VM)</button>
+          <button type="button" class="seg-btn ctrl-btn" data-ctrl="pcm">Type-II 峰值电流模式 (PCM)</button>
+        </div>
+        <div class="seg-group" role="group" aria-label="Light-Load Mode">
+          <button type="button" class="seg-btn mode-btn active" data-mode="auto">Auto PWM/PFM (轻载省电)</button>
+          <button type="button" class="seg-btn mode-btn" data-mode="fpwm">FPWM (强制定频)</button>
+        </div>
+      </div>
+
+      <div class="calc-grid">
+        <div class="dc-inputs">
+          <div class="dc-field"><label>输入电压 V<sub>in</sub> [V]</label><input id="dc-vin" type="number" step="0.5" value="12"></div>
+          <div class="dc-field"><label>输出电压 V<sub>out</sub> [V]</label><input id="dc-vout" type="number" step="0.1" value="3.3"></div>
+          <div class="dc-field"><label>负载电流 I<sub>out</sub> [A]</label><input id="dc-iout" type="number" step="0.2" value="3.0"></div>
+          <div class="dc-field"><label>开关频率 f<sub>sw</sub> [kHz]</label><input id="dc-fsw" type="number" step="50" value="500"></div>
+          <div class="dc-field"><label>电感值 L [μH]</label><input id="dc-L" type="number" step="0.5" value="4.7"></div>
+          <div class="dc-field"><label>输出电容 C [μF]</label><input id="dc-C" type="number" step="5" value="47"></div>
+          <div class="dc-field"><label>电容 ESR [mΩ]</label><input id="dc-esr" type="number" step="1" value="10"></div>
+          <div class="dc-field"><label>MOSFET R<sub>DS(on)</sub> [mΩ]</label><input id="dc-rdson" type="number" step="2" value="25"></div>
+          <div class="dc-field"><label>电感 DCR [mΩ]</label><input id="dc-dcr" type="number" step="2" value="20"></div>
+          <div class="dc-field"><label>目标穿越频率 f<sub>c</sub> [kHz]</label><input id="dc-fc" type="number" step="2" value="50"></div>
+        </div>
+
+        <div>
+          <div class="calc-results">
+            <div class="kpi">
+              <div class="kpi-label"><span class="zh">相位裕度 PM</span><span class="en">Phase Margin</span></div>
+              <div class="kpi-value" id="res-pm">62.4°</div>
+              <div class="kpi-sub" id="res-gm">GM ≈ 18.2 dB</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label"><span class="zh">预估转换效率 η</span><span class="en">Est. Efficiency</span></div>
+              <div class="kpi-value" id="res-eff">93.8%</div>
+              <div class="kpi-sub" id="res-ploss">P_loss = 0.65 W</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label"><span class="zh">占空比 D 与模式</span><span class="en">Duty Cycle &amp; Mode</span></div>
+              <div class="kpi-value" id="res-duty">27.5%</div>
+              <div class="kpi-sub" id="res-mode">CCM</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label"><span class="zh">电感电流纹波 ΔI<sub>L</sub></span><span class="en">Inductor Ripple</span></div>
+              <div class="kpi-value" id="res-dil">1.02 A</div>
+              <div class="kpi-sub" id="res-ilpk">I_pk = 3.51 A</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label"><span class="zh">输出电压纹波 ΔV<sub>out</sub></span><span class="en">Output Ripple</span></div>
+              <div class="kpi-value" id="res-dv">11.6 mV</div>
+              <div class="kpi-sub" id="res-dvsub">Cap + ESR</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label"><span class="zh">功率级特征频率</span><span class="en">Plant Poles/Zeros</span></div>
+              <div class="kpi-value" id="res-f0">10.7 kHz</div>
+              <div class="kpi-sub" id="res-poles">f_ESR = 338 kHz</div>
+            </div>
+          </div>
+
+          <!-- Loss breakdown bar -->
+          <div class="loss-bar" aria-label="Power loss breakdown">
+            <span id="bar-cond" style="background:#2563eb;width:40%;"></span>
+            <span id="bar-dcr" style="background:#0f766e;width:30%;"></span>
+            <span id="bar-sw" style="background:#d97706;width:20%;"></span>
+            <span id="bar-gate" style="background:#7c3aed;width:10%;"></span>
+          </div>
+          <div id="loss-legend" style="font-size:11.8px;color:#475569;"></div>
+          <div id="dc-warn" class="dc-warn"></div>
+        </div>
+      </div>
+    </article>
+
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© 2026 zhongbo1127 · Analog &amp; Power IC Design Notes</span>
+      <span>
+        <a href="index.html">Blog Home</a> ·
+        <a href="pll-jitter.html">PLL &amp; Jitter Notes</a> ·
+        <a href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">LED48 Project</a> ·
+        <a href="pdfs/DC_DC_Buck_Boost_Stability_and_Efficiency.pdf" target="_blank">DC/DC PDF</a>
+      </span>
+    </div>
+  </footer>
+
+</body>
+</html>

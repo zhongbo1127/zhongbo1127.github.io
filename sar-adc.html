@@ -547,6 +547,148 @@
           <span class="en"><strong>Four Noise Terms [V<sup>2</sup>]:</strong> (1) <b>&Delta;<sup>2</sup>/12</b> quantization noise (&Delta; = V<sub>FS</sub>/2<sup>N</sup> [V]); (2) <b>2k<sub>B</sub>T/C<sub>tot</sub></b> differential sampling thermal noise (4&times; larger C<sub>tot</sub> per extra thermal-limited bit); (3) <b>v<sub>n,cmp</sub><sup>2</sup></b> dynamic comparator input-referred noise; (4) <b>aperture jitter noise</b> scaling with (f<sub>in</sub> &middot; t<sub>j,rms</sub>)<sup>2</sup> — directly linking SAR ADC ENOB to PLL clock jitter!</span>
         </div>
       </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:22px 0 18px;">
+
+      <h3 id="sar-noise-deep" style="font-size:1.08rem;color:#0f172a;margin:0 0 10px;">
+        <span class="zh">4.1 量化噪声、热噪声与闪烁（1/f）噪声如何影响 ADC 最终输出特性？</span>
+        <span class="en">4.1 Quantization, Thermal &amp; Flicker (1/f) Noise: Spectral &amp; Time-Domain Impact on ADC Output</span>
+      </h3>
+
+      <!-- Figure 3b: Output FFT Noise Fingerprints + Stage-by-Stage Noise Weighting SVG -->
+      <div class="diagram-box" style="background:#ffffff;">
+        <svg viewBox="0 0 700 198" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
+          <!-- Left panel: Output FFT Noise Fingerprints -->
+          <rect x="6" y="4" width="350" height="188" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="181" y="19" font-size="8.4" font-weight="700" fill="#1e3a8a" text-anchor="middle">ADC Output Spectrum: Noise Fingerprints [dBFS/Hz]</text>
+          <rect x="48" y="28" width="296" height="126" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
+          <g font-size="7" fill="#475569" text-anchor="end">
+            <text x="43" y="33">0</text><text x="43" y="75">-60</text><text x="43" y="117">-120</text><text x="43" y="153">-160</text>
+          </g>
+          <text x="16" y="91" font-size="7.5" font-weight="700" fill="#1e3a8a" text-anchor="middle" transform="rotate(-90 16 91)">Output PSD [dBFS/Hz]</text>
+          <!-- Flat Thermal + Quantization white floor at y=132 -->
+          <line x1="48" y1="132" x2="344" y2="132" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="4,2"/>
+          <text x="338" y="145" font-size="7" font-weight="700" fill="#2563eb" text-anchor="end">Thermal + Quant. White Floor</text>
+          <!-- Flicker 1/f rise near DC -->
+          <path d="M 50,72 Q 64,116 112,130 L 344,132" fill="none" stroke="#7c3aed" stroke-width="2.2"/>
+          <text x="76" y="84" font-size="7.1" font-weight="700" fill="#6d28d9">Flicker (1/f)</text>
+          <text x="76" y="94" font-size="6.6" fill="#6d28d9">DC drift / skirt</text>
+          <!-- Signal tone at x=212 with V_ref multiplicative 1/f skirt -->
+          <path d="M 184,132 Q 204,128 210,104 L 212,34 L 214,104 Q 220,128 240,132" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
+          <line x1="212" y1="34" x2="212" y2="132" stroke="#1e3a8a" stroke-width="2"/>
+          <text x="212" y="46" font-size="7.2" font-weight="700" fill="#1e3a8a" text-anchor="start"> f_in</text>
+          <text x="242" y="106" font-size="6.9" font-weight="700" fill="#b45309">V_ref 1/f skirt</text>
+          <text x="242" y="116" font-size="6.4" fill="#b45309">(multiplicative!)</text>
+          <g font-size="7" fill="#475569">
+            <text x="48" y="164" text-anchor="start">DC (0)</text><text x="196" y="164" text-anchor="middle">f_c (1/f corner)</text><text x="344" y="164" text-anchor="end">f_s / 2</text>
+          </g>
+          <text x="196" y="179" font-size="7.5" font-weight="700" fill="#334155" text-anchor="middle">Output Frequency f [Hz]</text>
+
+          <!-- Right panel: Stage-by-Stage Input-Referred Noise Weighting -->
+          <rect x="366" y="4" width="328" height="188" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="530" y="19" font-size="8.4" font-weight="700" fill="#0f766e" text-anchor="middle">Stage-by-Stage Input-Referred Noise Weight</text>
+          <!-- 5 horizontal bars representing noise transfer gain to ADC output -->
+          <g font-size="7.3" font-weight="700" fill="#334155">
+            <text x="376" y="48">1. S&amp;H / Buffer</text>
+            <rect x="468" y="37" width="180" height="16" rx="3" fill="#dc2626"/>
+            <text x="558" y="48" fill="#ffffff" text-anchor="middle">100% (1× Direct · Unrecoverable)</text>
+
+            <text x="376" y="78">2. V_ref Buffer</text>
+            <rect x="468" y="67" width="142" height="16" rx="3" fill="#d97706"/>
+            <text x="539" y="78" fill="#ffffff" text-anchor="middle">(V_in/V_ref)² Multiplicative</text>
+
+            <text x="376" y="108">3. MSB Comp</text>
+            <rect x="468" y="97" width="44" height="16" rx="3" fill="#94a3b8"/>
+            <text x="518" y="108" fill="#0f766e" text-anchor="start">Absorbed by Redundancy (DEC)!</text>
+
+            <text x="376" y="138">4. LSB Comp</text>
+            <rect x="468" y="127" width="180" height="16" rx="3" fill="#2563eb"/>
+            <text x="558" y="138" fill="#ffffff" text-anchor="middle">100% (1× Final Decision Floor)</text>
+
+            <text x="376" y="168">5. Stage-2 SAR</text>
+            <rect x="468" y="157" width="28" height="16" rx="3" fill="#0f766e"/>
+            <text x="502" y="168" fill="#0f766e" text-anchor="start">Attenuated by 1/G² (Pipeline-SAR)</text>
+          </g>
+        </svg>
+        <div class="fig-cap">
+          <span class="zh">图 3b：三种噪声在 ADC 输出频谱上的典型指纹（左，[dBFS/Hz] vs [Hz]）及 SAR/Pipeline-SAR 各级噪声折算到输入端的权重（右）</span>
+          <span class="en">Fig. 3b: Output spectral fingerprints of quantization, thermal, and 1/f noise (left, [dBFS/Hz] vs. [Hz]) and stage-by-stage input-referred noise weights (right)</span>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card blue">
+          <div class="card-title"><span class="zh">① 量化噪声（Quantization）</span><span class="en">1. Quantization Noise</span></div>
+          <p><span class="zh"><b>物理本质：</b>有限步长 &Delta; 引起的确定性舍入误差，方差 <b>&Delta;<sup>2</sup>/12</b> [V<sup>2</sup>]，理想下均匀铺在 [0, f<sub>s</sub>/2]。<br>
+          <b>输出影响：</b>限定 SQNR 上限（6.02N+1.76 dB）。当输入为直流或与 f<sub>s</sub> 成整数倍的小信号时，量化误差高度相关，会在 FFT 中产生<b>周期杂散（Spurs）</b>恶化 SFDR；适量热噪声或 <b>Dither（~0.3–0.5 LSB）</b>反而能将其白化并提升 SFDR。</span>
+          <span class="en"><b>Origin:</b> Deterministic rounding error with variance <b>&Delta;<sup>2</sup>/12</b> [V<sup>2</sup>] spread across [0, f<sub>s</sub>/2].<br>
+          <b>Output Impact:</b> Sets SQNR = 6.02N+1.76 dB. For DC or sub-harmonic tones, correlated quantization error produces discrete <b>FFT spurs</b> that degrade SFDR; adding ~0.3–0.5 LSB of thermal noise or <b>dither</b> whitens it.</span></p>
+        </div>
+        <div class="card teal">
+          <div class="card-title"><span class="zh">② 热噪声（Thermal / kT/C）</span><span class="en">2. Thermal (White) Noise</span></div>
+          <p><span class="zh"><b>物理本质：</b>采样开关导通电阻热噪声经宽带混叠折叠在 C<sub>tot</sub> 上（总方差严格为 <b>2k<sub>B</sub>T/C<sub>tot</sub></b>，与 R<sub>on</sub> 无关！）叠加比较器沟道热噪声。<br>
+          <b>输出影响：</b>在 FFT 上形成贯穿全频段的<b>平坦白噪底</b>，直接拉低 SNR/ENOB；在直流码字直方图上表现为高斯<b>码字扩散（Code Spread）</b>，决定无噪声分辨率（NFR）。</span>
+          <span class="en"><b>Origin:</b> Switch resistance thermal noise aliased onto C<sub>tot</sub> (strictly <b>2k<sub>B</sub>T/C<sub>tot</sub></b>, independent of R<sub>on</sub>) plus comparator channel thermal noise.<br>
+          <b>Output Impact:</b> Raises the <b>flat wideband FFT noise floor</b> (cutting SNR/ENOB) and causes Gaussian <b>code spread</b> in DC histograms.</span></p>
+        </div>
+        <div class="card purple">
+          <div class="card-title"><span class="zh">③ 闪烁噪声（Flicker / 1/f）</span><span class="en">3. Flicker (1/f) Noise</span></div>
+          <p><span class="zh"><b>物理本质：</b>MOSFET 栅氧界面陷阱俘获/释放载流子，PSD <b>S<sub>1/f</sub>(f) = K<sub>f</sub>/(C<sub>ox</sub>WLf)</b> [V<sup>2</sup>/Hz]。<br>
+          <b>输出影响：</b>在 FFT 低频端形成 <b>1/f 翘尾</b>、时域表现为<b>慢速基线漂移</b>。纯无运放 SAR 采样开关 V<sub>DS</sub>&approx;0 几乎无 1/f，主要来自<b>输入/参考缓冲器与比较器输入对</b>（精密/NS-SAR 需用 <b>Chopping 斩波</b>或大 W&middot;L 消除）。</span>
+          <span class="en"><b>Origin:</b> Oxide-interface carrier trapping with PSD <b>S<sub>1/f</sub>(f) = K<sub>f</sub>/(C<sub>ox</sub>WLf)</b> [V<sup>2</sup>/Hz].<br>
+          <b>Output Impact:</b> Creates a <b>low-frequency 1/f skirt</b> near DC and slow baseline drift. Passive SAR switches (V<sub>DS</sub>&approx;0) add negligible 1/f; it comes mainly from <b>input/V<sub>ref</sub> buffers and comparator input pairs</b> (mitigated via <b>chopping</b> or large W&middot;L).</span></p>
+        </div>
+      </div>
+
+      <h3 style="font-size:1.06rem;color:#0f172a;margin:18px 0 10px;">
+        <span class="zh">4.2 逐级剖析：ADC 内部各级噪声如何传递并影响最终输出？</span>
+        <span class="en">4.2 Stage-by-Stage Noise Propagation: How Each Stage Shapes Final ADC Output</span>
+      </h3>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="zh">ADC 内部级 / 模块</span><span class="en">Internal Stage / Block</span></th>
+              <th><span class="zh">主导噪声类型</span><span class="en">Dominant Noise Type</span></th>
+              <th><span class="zh">折算到输入端权重</span><span class="en">Input-Referred Weight</span></th>
+              <th><span class="zh">对最终输出特性的具体影响与工程对策</span><span class="en">Impact on Final Output &amp; Design Strategy</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-bold"><span class="zh">第 1 级：输入 Buffer + 自举 S&amp;H</span><span class="en">Stage 1: Input Buffer + S&amp;H</span></td>
+              <td><span class="zh">kT/C 热噪声 + Buffer 1/f + 孔径抖动</span><span class="en">kT/C thermal + 1/f + jitter</span></td>
+              <td class="col-math" style="color:#dc2626;font-weight:700;">1&times; (100%)</td>
+              <td><span class="zh">一旦锁存在 C<sub>samp</sub> 上，<b>后续任何数字冗余/校准都无法挽回</b>！直接设定全频段白噪底与低频 1/f 翘尾，必须最优先分配噪声预算（&ge;50%）。</span><span class="en">Frozen onto C<sub>samp</sub> — <b>unrecoverable by redundancy or calibration</b>. Sets wideband floor and DC 1/f skirt; gets top noise budget priority.</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">第 2 级：参考源与 V<sub>ref</sub> Buffer</span><span class="en">Stage 2: Reference &amp; V<sub>ref</sub> Buffer</span></td>
+              <td><span class="zh">宽带热噪声 + 低频 1/f 噪声</span><span class="en">Wideband thermal + 1/f</span></td>
+              <td class="col-math" style="color:#b45309;font-weight:700;">(V<sub>in</sub> / V<sub>ref</sub>)<sup>2</sup></td>
+              <td><span class="zh"><b>乘性噪声！</b>输入零点时几乎无影响，满摆幅时最大；V<sub>ref</sub> 的 1/f 噪声与输入信号 f<sub>in</sub> 混频，在 FFT 基波两侧形成<b>噪声裙边（Skirt）</b>，需大退耦电容 + 低噪高带宽参考缓冲。</span><span class="en"><b>Multiplicative!</b> Scales with signal amplitude; V<sub>ref</sub> 1/f noise mixes with f<sub>in</sub> to create <b>skirts around the fundamental tone</b>. Requires low-noise buffer &amp; decoupling.</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">第 3 级：CDAC 与 MSB 比较判决</span><span class="en">Stage 3: CDAC &amp; MSB Cycles</span></td>
+              <td><span class="zh">高位比较器热噪声 + V<sub>ref</sub> 瞬态跌落</span><span class="en">MSB comp noise + V<sub>ref</sub> droop</span></td>
+              <td class="col-math" style="color:#0f766e;font-weight:700;">&approx; 0 (有冗余)</td>
+              <td><span class="zh">无冗余时 MSB 误判会产生数千 LSB 的致命 <b>Sparkle Code</b>；加入 <b>Sub-Radix-2 冗余位</b> 后，只要高位噪声未超冗余窗，会被后续位<b>完全吸收纠错</b>，因此 MSB 周期可用低功耗粗比较器！</span><span class="en">Without redundancy, MSB errors cause huge <b>sparkle codes</b>. With <b>sub-radix-2 redundancy</b>, MSB noise inside the window is fully corrected — allowing a low-power coarse comparator for MSBs!</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">第 4 级：StrongARM LSB 最终判决</span><span class="en">Stage 4: LSB Final Decision</span></td>
+              <td><span class="zh">比较器热噪声 + 1/f 慢变失调</span><span class="en">Comp thermal + 1/f offset drift</span></td>
+              <td class="col-math" style="color:#2563eb;font-weight:700;">1&times; (最终噪底)</td>
+              <td><span class="zh">最后 1–2 位已无后续纠错机会，<b>最终输出的比较器噪声几乎全由 LSB 判决决定</b>（而非 N 倍累加！）。高精度 SAR 可在最后 2 位采用 <b>Majority Voting（3–5 次多数表决）</b>将噪声再降 &radic;M 倍。</span><span class="en">No recovery remains at the LSB — <b>final comparator noise is set by the last cycle</b> (not N&times; summed!). High-ENOB SARs use <b>LSB majority voting</b> to cut noise by &radic;M.</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">第 5 级：Pipeline-SAR / NS-SAR 残差级</span><span class="en">Stage 5: Residue Amp &amp; Stage-2</span></td>
+              <td><span class="zh">残差放大器热/1/f 噪声 + 第 2 级噪声</span><span class="en">Residue amp thermal/1/f + Stage-2</span></td>
+              <td class="col-math" style="color:#0f766e;font-weight:700;">1/G<sup>2</sup> (第2级)</td>
+              <td><span class="zh">级间放大器（FIA / Ring-Amp）提供增益 G，使<b>后级所有噪声功率被压制 G<sup>2</sup> 倍</b>（如 G=8 时降 18 dB）；但残差放大器自身的输入热噪声与 <b>1/f 噪声</b>直接暴露在前端，必须做 Auto-Zeroing 或 Chopping！</span><span class="en">Inter-stage gain G (FIA/Ring-Amp) attenuates <b>all Stage-2 noise power by G<sup>2</sup></b> (18 dB for G=8), leaving the residue amp's own thermal &amp; <b>1/f noise</b> as the dominant bottleneck (needs auto-zeroing/chopping).</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </article>
 
     <!-- ==================== SECTION 5: INTERACTIVE SAR ADC CALCULATOR ==================== -->

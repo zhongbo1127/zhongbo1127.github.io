@@ -36,6 +36,7 @@
         <a href="#sar-metrics"><span class="zh">静态/动态指标</span><span class="en">Metrics</span></a>
         <a href="#sar-noise"><span class="zh">噪声与抖动预算</span><span class="en">Noise Budget</span></a>
         <a href="#sar-calc"><span class="zh">计算器</span><span class="en">Calculator</span></a>
+        <a href="#sar-async-trends"><span class="zh">异步 vs 同步与趋势</span><span class="en">Async &amp; Trends</span></a>
         <a class="nav-pill" href="pll-jitter.html">PLL →</a>
         <a class="nav-pill" href="dcdc.html">DC/DC →</a>
         <div class="lang-switch" role="group" aria-label="Language switcher">
@@ -667,6 +668,177 @@
           <div class="card-title"><span class="zh">数字位权重校准（PN-LMS Calibration）</span><span class="en">Digital Bit-Weight Calibration (PN-LMS)</span></div>
           <p><span class="zh">Split-Cap 桥接电容 C<sub>BRG</sub> 顶极板寄生电容与 14-bit MSB 失配会导致严重静态 INL。片上数字校准引擎通过伪随机抖动注入（PN Dither）或前台自检，利用 LMS 迭代 <b>W<sub>k</sub>[n+1] = W<sub>k</sub>[n] + &mu; &middot; e[n] &middot; d<sub>k</sub>[n]</b> 实时收敛真实电容权重表（LUT），将 14-bit INL 压低至 <b>&lt; 0.2 LSB</b>、SFDR 提升至 <b>&gt; 92 dB</b>！</span>
           <span class="en">Split-Cap bridge parasitics and MSB capacitor mismatch degrade 14-bit INL. The on-chip PN-LMS calibration engine iteratively extracts true bit weights via <b>W<sub>k</sub>[n+1] = W<sub>k</sub>[n] + &mu;&middot;e[n]&middot;d<sub>k</sub>[n]</b> into a weight LUT, restoring 14-bit INL to <b>&lt; 0.2 LSB</b> and SFDR <b>&gt; 92 dB</b>.</span></p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== SECTION 7: ASYNC VS SYNC SAR & LATEST TRENDS ==================== -->
+    <article class="section-card" id="sar-async-trends">
+      <h2>
+        <span class="zh">七、 异步 SAR vs. 同步 SAR 深度对比与最新 SAR ADC 前沿发展趋势</span>
+        <span class="en">7. Asynchronous vs. Synchronous SAR Deep Dive &amp; Latest SAR ADC Trends</span>
+      </h2>
+      <p class="intro-p">
+        <span class="zh">在现代中高速（&gt;10 MS/s）SAR ADC 中，<strong>异步自定时架构（Asynchronous SAR）</strong> 已几乎全面取代传统同步 SAR。两者本质区别不仅在于“少了一路 N 倍高频时钟”，更核心的物理优势在于对比较器<strong>再生时间（Regeneration Time）的统计平均效应</strong>。</span>
+        <span class="en">In modern medium-to-high-speed (&gt;10 MS/s) SAR ADCs, <strong>Asynchronous (Self-Timed) SAR</strong> has largely replaced classic Synchronous SAR. Beyond eliminating the N&times;f<sub>s</sub> external clock tree, its deeper physical advantage is <strong>statistical averaging of comparator regeneration time</strong> across bit cycles.</span>
+      </p>
+
+      <!-- Figure 5: Sync vs Async SAR Timing Diagram SVG -->
+      <div class="diagram-box" style="background:#ffffff;">
+        <svg viewBox="0 0 700 188" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
+          <text x="350" y="16" font-size="9.2" font-weight="700" fill="#1e3a8a" text-anchor="middle">Synchronous SAR (Fixed Worst-Case Slot) vs. Asynchronous SAR (Self-Timed Adaptive Slots)</text>
+
+          <!-- Sync Row -->
+          <text x="12" y="54" font-size="8.2" font-weight="700" fill="#64748b">Sync SAR</text>
+          <text x="12" y="66" font-size="7.1" fill="#94a3b8">(Ext N·f_s)</text>
+          <rect x="82" y="30" width="600" height="48" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+          <rect x="88" y="38" width="90" height="32" rx="3" fill="#dbeafe" stroke="#3b82f6"/>
+          <text x="133" y="58" font-size="7.6" font-weight="700" fill="#1d4ed8" text-anchor="middle">Track (6 ns)</text>
+          <!-- Equal wide slots wasting margin -->
+          <rect x="184" y="38" width="76" height="32" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+          <text x="222" y="52" font-size="7.4" font-weight="700" fill="#334155" text-anchor="middle">MSB (wait)</text>
+          <text x="222" y="64" font-size="6.8" fill="#dc2626" text-anchor="middle">wasted idle</text>
+          <rect x="266" y="38" width="76" height="32" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+          <text x="304" y="52" font-size="7.4" font-weight="700" fill="#334155" text-anchor="middle">B_k (wait)</text>
+          <text x="304" y="64" font-size="6.8" fill="#dc2626" text-anchor="middle">wasted idle</text>
+          <rect x="348" y="38" width="76" height="32" rx="3" fill="#fef3c7" stroke="#d97706"/>
+          <text x="386" y="52" font-size="7.4" font-weight="700" fill="#b45309" text-anchor="middle">Small ΔV</text>
+          <text x="386" y="64" font-size="6.8" fill="#b45309" text-anchor="middle">tight BER!</text>
+          <rect x="430" y="38" width="76" height="32" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+          <text x="468" y="58" font-size="7.4" font-weight="700" fill="#334155" text-anchor="middle">... (wait)</text>
+          <rect x="512" y="38" width="76" height="32" rx="3" fill="#e2e8f0" stroke="#94a3b8"/>
+          <text x="550" y="58" font-size="7.4" font-weight="700" fill="#334155" text-anchor="middle">LSB (wait)</text>
+          <text x="636" y="58" font-size="7.4" font-weight="700" fill="#dc2626" text-anchor="middle">Needs 800MHz</text>
+
+          <!-- Async Row -->
+          <text x="12" y="118" font-size="8.2" font-weight="700" fill="#0f766e">Async SAR</text>
+          <text x="12" y="130" font-size="7.1" fill="#0f766e">(Only f_s!)</text>
+          <rect x="82" y="94" width="600" height="52" rx="4" fill="#f0fdfa" stroke="#99f6e4"/>
+          <rect x="88" y="102" width="90" height="34" rx="3" fill="#dbeafe" stroke="#3b82f6"/>
+          <text x="133" y="123" font-size="7.6" font-weight="700" fill="#1d4ed8" text-anchor="middle">Track (6 ns)</text>
+          <!-- Adaptive fast slots + generous small-diff slot -->
+          <rect x="184" y="102" width="38" height="34" rx="3" fill="#0f766e"/>
+          <text x="203" y="123" font-size="7.2" font-weight="700" fill="#fff" text-anchor="middle">MSB</text>
+          <rect x="226" y="102" width="40" height="34" rx="3" fill="#0f766e"/>
+          <text x="246" y="123" font-size="7.2" font-weight="700" fill="#fff" text-anchor="middle">B_k</text>
+          <rect x="270" y="102" width="92" height="34" rx="3" fill="#d97706"/>
+          <text x="316" y="117" font-size="7.3" font-weight="700" fill="#fff" text-anchor="middle">Small ΔV (Borrows</text>
+          <text x="316" y="129" font-size="6.9" fill="#fef3c7" text-anchor="middle">time → 10⁻⁹ BER)</text>
+          <rect x="366" y="102" width="38" height="34" rx="3" fill="#0f766e"/>
+          <text x="385" y="123" font-size="7.2" font-weight="700" fill="#fff" text-anchor="middle">B_m</text>
+          <rect x="408" y="102" width="38" height="34" rx="3" fill="#0f766e"/>
+          <text x="427" y="123" font-size="7.2" font-weight="700" fill="#fff" text-anchor="middle">LSB</text>
+          <rect x="454" y="102" width="220" height="34" rx="3" fill="#ccfbf1" stroke="#0f766e" stroke-dasharray="4,2"/>
+          <text x="564" y="123" font-size="7.8" font-weight="700" fill="#0f766e" text-anchor="middle">35–50% Faster Conversion / Lower Power!</text>
+
+          <!-- Time Axis -->
+          <line x1="82" y1="162" x2="682" y2="162" stroke="#334155" stroke-width="1.2"/>
+          <g font-size="7.3" fill="#475569" text-anchor="middle">
+            <text x="82" y="174">0 ns</text><text x="178" y="174">6 ns</text><text x="350" y="174">12 ns</text>
+            <text x="520" y="174">16 ns</text><text x="682" y="174">20 ns (T_s @ 50 MS/s)</text>
+          </g>
+          <text x="682" y="185" font-size="7.4" font-weight="700" fill="#334155" text-anchor="end">Time t [ns]</text>
+        </svg>
+        <div class="fig-cap">
+          <span class="zh">图 5：同步 SAR（固定最差周期，浪费大量时间）vs. 异步 SAR（比较器 Ready 触发、大信号快判并把时间借给小信号位，横轴：时间 [ns]）</span>
+          <span class="en">Fig. 5: Synchronous SAR (fixed worst-case slots) vs. Asynchronous SAR (self-timed adaptive slots borrowing time for small-ΔV cycles; X-axis: Time [ns])</span>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <div class="formula-eq">
+          t<sub>regen,k</sub> = &tau;<sub>latch</sub> &middot; ln<span class="frac"><span class="num">V<sub>DD</sub></span><span class="den">|&Delta;V<sub>in,k</sub>|</span></span> &nbsp;[s]
+          &nbsp;&nbsp;|&nbsp;&nbsp;
+          T<sub>conv,sync</sub> = N &middot; max(t<sub>regen</sub> + t<sub>DAC</sub>)
+          &nbsp;&nbsp;vs.&nbsp;&nbsp;
+          T<sub>conv,async</sub> = &Sigma;<sub>k=1</sub><sup>N</sup> (t<sub>regen,k</sub> + t<sub>logic</sub> + t<sub>DAC,k</sub>) &nbsp;[s]
+        </div>
+        <div class="formula-vars">
+          <span class="zh"><strong>变量说明：</strong><b>&tau;<sub>latch</sub></b> [s]：动态比较器锁存时间常数（C<sub>L</sub>/g<sub>m,eff</sub>）；<b>&Delta;V<sub>in,k</sub></b> [V]：第 k 步比较器输入残差；<b>t<sub>DAC,k</sub></b> [s]：CDAC 建立时间。同步 SAR 必须把最慢一步的裕量乘以 N 倍；而异步 SAR 利用“一次转换中极小残差 |&Delta;V<sub>in</sub>| &ll; 1 LSB 最多仅出现 1 次”的统计规律，将总转换时间缩短 <b>35–50%</b>，同时显著降低亚稳态误码率（BER）。</span>
+          <span class="en"><strong>Variables:</strong> <b>&tau;<sub>latch</sub></b> [s]: comparator regeneration time constant; <b>&Delta;V<sub>in,k</sub></b> [V]: residual input on bit k; <b>t<sub>DAC,k</sub></b> [s]: CDAC settling delay. Sync SAR pays the worst-case metastability margin N times, whereas Async SAR exploits the fact that |&Delta;V<sub>in</sub>| &ll; 1 LSB occurs at most once per conversion, cutting total conversion time by <b>35–50%</b> and slashing metastability BER.</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="zh">对比维度</span><span class="en">Comparison Dimension</span></th>
+              <th><span class="zh">同步 SAR（Synchronous）</span><span class="en">Synchronous SAR</span></th>
+              <th><span class="zh">异步 SAR（Asynchronous）</span><span class="en">Asynchronous SAR</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-bold"><span class="zh">外部时钟需求</span><span class="en">External Clock Required</span></td>
+              <td><span class="zh">需高频时钟 (N+2)&middot;f<sub>s</sub>（14b 50MS/s 需 &ge;800 MHz）</span><span class="en">High-speed (N+2)&middot;f<sub>s</sub> clock (&ge;800 MHz for 14b 50MS/s)</span></td>
+              <td style="color:#0f766e;font-weight:700;"><span class="zh">仅需采样时钟 f<sub>s</sub>（50 MHz），内部自定时触发</span><span class="en">Only f<sub>s</sub> (50 MHz); internal self-timed Ready/Valid loop</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">位周期时间分配</span><span class="en">Per-Bit Time Allocation</span></td>
+              <td><span class="zh">所有位等宽固定，大信号位白白空等</span><span class="en">Uniform fixed slots; large-ΔV bits waste idle margin</span></td>
+              <td><span class="zh">自适应变宽：大信号快判，省下时间借给小残差位</span><span class="en">Adaptive: fast large-ΔV bits lend time to small-ΔV bits</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">时钟树功耗与速度</span><span class="en">Clock Power &amp; Speed</span></td>
+              <td><span class="zh">高频时钟分布功耗高，单通道速度受限</span><span class="en">High clock-tree power; limited single-channel speed</span></td>
+              <td><span class="zh">省去高频时钟树，总转换提速 35–50%</span><span class="en">Zero high-speed clock tree; 35–50% faster conversion</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">亚稳态（Metastability）风险</span><span class="en">Metastability &amp; BER</span></td>
+              <td><span class="zh">单步超时直接误判，需靠牺牲全周期速度来保 BER</span><span class="en">Single-slot timeout causes code error; costly BER margin</span></td>
+              <td><span class="zh">极低 BER，但需加 <b>超时保护（Time-out）</b> 防止极端零输入卡死整帧</span><span class="en">Much lower BER, but requires a <b>time-out / watchdog</b> against deadlock</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">PVT 鲁棒性与设计难点</span><span class="en">PVT &amp; Design Challenge</span></td>
+              <td><span class="zh">时序确定性强，验证简单；适合超低速（&lt;1 MS/s）</span><span class="en">Deterministic timing, easy verification; fine for &lt;1 MS/s</span></td>
+              <td><span class="zh">需严格匹配内部延时链（保证 CDAC 建稳后再触发下次比较）</span><span class="en">Internal delay line must track CDAC settling across PVT corners</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:22px 0 18px;">
+
+      <h3 style="font-size:1.08rem;color:#0f172a;margin:0 0 10px;">
+        <span class="zh">7.1 最新 SAR ADC 前沿发展趋势（2024–2026 ISSCC / JSSC）</span>
+        <span class="en">7.1 Frontier SAR ADC Trends (2024–2026 ISSCC / JSSC)</span>
+      </h3>
+      <p class="intro-p">
+        <span class="zh">随着 FinFET / GAA 先进工艺电源电压降至 0.7–0.9 V、晶体管本征增益 g<sub>m</sub>r<sub>o</sub> 持续下降，以无运放、数字友好为基因的 SAR 架构正在向<strong>超高精度、超高速、混合域、全数字校准</strong>四大边界全面扩张：</span>
+        <span class="en">As nanoscale FinFET/GAA technologies scale V<sub>DD</sub> down to 0.7–0.9 V with shrinking intrinsic gain g<sub>m</sub>r<sub>o</sub>, op-amp-free SAR architectures are rapidly expanding into <strong>ultra-high-resolution, ultra-high-speed, hybrid-domain, and digitally-assisted</strong> regimes:</span>
+      </p>
+
+      <div class="grid-2">
+        <div class="card teal">
+          <div class="card-title"><span class="zh">① 噪声整形 SAR（Noise-Shaping SAR, NS-SAR）</span><span class="en">1. Noise-Shaping SAR (NS-SAR)</span></div>
+          <p><span class="zh">将 SAR 的高能效与 &Sigma;&Delta; 的过采样噪声整形融为一体：在转换结束后把 CDAC 上的量化残差送入无源电容滤波或动态放大器（FIA / Ring-Amp），构建 2–4 阶 NTF，轻松实现 <b>16–18+ bit ENOB、FoM<sub>S</sub> &gt; 182 dB</b>，正在音频、生物传感与精密工业测量中全面替代传统 &Sigma;&Delta; ADC。</span>
+          <span class="en">Combines SAR energy efficiency with &Sigma;&Delta; oversampling by feeding the end-of-conversion CDAC residue into passive or dynamic (FIA/Ring-Amp) 2nd–4th-order loop filters, achieving <b>16–18+ bit ENOB and FoM<sub>S</sub> &gt; 182 dB</b>.</span></p>
+        </div>
+        <div class="card blue">
+          <div class="card-title"><span class="zh">② Pipeline-SAR + 动态残差放大器（FIA / Ring-Amp）</span><span class="en">2. Pipeline-SAR with Dynamic Residue Amps (FIA / Ring-Amp)</span></div>
+          <p><span class="zh">面向 <b>100 MS/s – 1 GS/s、12–14 bit</b> 5G/6G 基站与车载雷达，两级 SAR 之间的残差放大器已从静态耗电 OTA 全面转向 <b>浮空反相器放大器（FIA）</b> 与 <b>环形放大器（Ring-Amp）</b>，无静态偏置电流、天然适配先进工艺低 V<sub>DD</sub>，Walden FoM 逼近 <b>&lt; 10 fJ/step</b>。</span>
+          <span class="en">Targeting <b>100 MS/s–1 GS/s, 12–14 bit</b> wireless &amp; radar receivers, inter-stage residue amplification now uses <b>Floating Inverter Amplifiers (FIA)</b> and <b>Ring-Amps</b> instead of static OTAs, achieving <b>&lt; 10 fJ/step</b> in advanced FinFET nodes.</span></p>
+        </div>
+        <div class="card amber">
+          <div class="card-title"><span class="zh">③ 超高速时间交织 TI-SAR（冲刺 100+ GS/s）</span><span class="en">3. Ultra-High-Speed TI-SAR (100+ GS/s for 224G/448G SerDes)</span></div>
+          <p><span class="zh">在 <b>224G / 448G PAM4 SerDes、光互连（CPO）与 AI 集群交换芯片</b> 中，32–64 路时间交织高速 SAR（单通道 1–3 GS/s）配合片上全数字 Offset / Gain / Timing-Skew 背景校准已成为绝对主流架构。</span>
+          <span class="en">For <b>224G/448G PAM4 SerDes, CPO, and AI cluster switches</b>, 32–64&times; time-interleaved SAR arrays (1–3 GS/s per sub-ADC) with digital offset/gain/timing-skew calibration are the dominant data-converter architecture.</span></p>
+        </div>
+        <div class="card purple">
+          <div class="card-title"><span class="zh">④ 2-bit/cycle &amp; 展开式 SAR（Loop-Unrolled SAR）</span><span class="en">4. Multi-Bit/Cycle &amp; Loop-Unrolled SAR</span></div>
+          <p><span class="zh">通过每周期并行 3 个比较器直接判 <b>2-bit/cycle</b>（将周期数减半），或为每一位配置独立比较器做 <b>Loop-Unrolled</b> 消除反馈逻辑与复位延时，把单通道异步 SAR 采样率推向 <b>1–2+ GS/s</b>。</span>
+          <span class="en">Using 3 parallel comparators for <b>2-bit/cycle</b> resolution or dedicated per-bit comparators (<b>loop-unrolled</b>) eliminates SAR feedback/reset bottlenecks, pushing single-channel SARs past <b>1–2+ GS/s</b>.</span></p>
+        </div>
+        <div class="card teal">
+          <div class="card-title"><span class="zh">⑤ 电压-时间混合域 SAR（Hybrid V-T / VCO-SAR）</span><span class="en">5. Voltage-Time Hybrid SAR (TDC / VCO-SAR)</span></div>
+          <p><span class="zh">先进工艺中电压摆幅越来越小但时间分辨率（门延时 &lt; 10 ps）越来越精细。高位用 SAR 快速粗量化，低位将残差转为时间脉冲送入 <b>TDC 或 VCO 量化器</b>，打破低 V<sub>DD</sub> 下的模拟精度墙。</span>
+          <span class="en">As voltage headroom shrinks while gate delays drop below 10 ps, hybrid SARs quantize MSBs in voltage and convert the LSB residue to time via a <b>TDC or VCO quantizer</b>, riding CMOS speed scaling directly.</span></p>
+        </div>
+        <div class="card blue">
+          <div class="card-title"><span class="zh">⑥ 全数字背景校准与 AI 辅助校准（Split-ADC / Neural Cal）</span><span class="en">6. All-Digital &amp; AI-Assisted Background Calibration</span></div>
+          <p><span class="zh">设计范式正从“大面积模拟强匹配”转向<b>“极小面积粗糙模拟 + 强数字冗余与后台校准”</b>：通过 Split-ADC、PN-LMS 乃至轻量化片上神经网络，实时在线追踪并消除电容失配、桥接寄生、残差放大器非线性与温漂。</span>
+          <span class="en">Modern SARs trade large analog matching area for <b>compact, minimally-sized analog + digital redundancy &amp; background calibration</b> (Split-ADC, PN-LMS, and lightweight neural LUTs) that continuously track mismatch, parasitics, and temperature drift.</span></p>
         </div>
       </div>
     </article>

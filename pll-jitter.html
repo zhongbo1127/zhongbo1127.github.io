@@ -42,6 +42,7 @@
         <a href="#pll-stab"><span class="zh">稳定性与补偿</span><span class="en">Stability</span></a>
         <a href="#pll-noise"><span class="zh">相噪与 Jitter</span><span class="en">Phase Noise</span></a>
         <a href="#calc"><span class="zh">计算器</span><span class="en">Calc</span></a>
+        <a href="#pll-frontiers"><span class="zh">前沿技术</span><span class="en">Frontiers</span></a>
         <a class="nav-pill" href="dcdc.html">DC/DC →</a>
         <a class="nav-pill" href="sar-adc.html">SAR ADC →</a>
         <a class="nav-pill" href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">LED48 ↗</a>
@@ -962,6 +963,214 @@
           <span class="zh">实时输入相噪曲线 L(f) [dBc/Hz] 与积分面积（横轴：频偏 f<sub>offset</sub> [Hz] 对数坐标；纵轴：单边带相噪 [dBc/Hz]）</span>
           <span class="en">Live SSB Phase Noise Curve L(f) [dBc/Hz] &amp; Integrated Area (X-axis: Offset Freq [Hz] log scale; Y-axis: Phase Noise [dBc/Hz])</span>
         </div>
+      </div>
+    </article>
+
+    <!-- ==================== SECTION 7: FRONTIER PLL DEVELOPMENTS ==================== -->
+    <article class="section-card" id="pll-frontiers">
+      <h2>
+        <span class="zh">七、 PLL 最新前沿发展趋势深度解析（为什么诞生 &amp; 如何实现）</span>
+        <span class="en">7. Cutting-Edge PLL Architectures &amp; Trends (Why They Emerged &amp; How They Work)</span>
+      </h2>
+      <p class="intro-p">
+        <span class="zh">随着 <strong>224G/448G PAM4 SerDes（要求 &lt; 50–80 fs RMS Jitter）</strong>、<strong>5G/6G 毫米波射频本振</strong> 以及 <strong>3nm/5nm FinFET/GAA 低电源电压（V<sub>DD</sub> &le; 0.75 V）</strong> 工艺的演进，传统 Type-II 电荷泵锁相环（CP-PLL）遭遇了三大物理天花板：<b>① 反馈分频器 N<sup>2</sup> 倍噪声放大</b>、<b>② 模拟电荷泵/大滤波电容难以随工艺缩放</b>、<b>③ 小数分频 &Delta;&Sigma; 量化噪声与杂散</b>。近年的 ISSCC / JSSC 前沿 PLL 创新正是围绕逐一击破这三大瓶颈而展开的。</span>
+        <span class="en">Driven by <strong>224G/448G PAM4 SerDes (&lt; 50–80 fs RMS jitter)</strong>, <strong>5G/6G mmWave LOs</strong>, and <strong>3nm/5nm FinFET/GAA scaling (V<sub>DD</sub> &le; 0.75 V)</strong>, classic Type-II CP-PLLs hit three hard walls: <b>(1) N<sup>2</sup> in-band noise amplification</b>, <b>(2) poor analog CP/LPF scaling</b>, and <b>(3) &Delta;&Sigma; fractional-N quantization noise &amp; spurs</b>. Modern ISSCC/JSSC PLL innovations directly dismantle each bottleneck.</span>
+      </p>
+
+      <!-- Figure 8: Frontier Architectures SVG (SSPLL vs DTC-ADPLL) -->
+      <div class="diagram-box" style="background:#ffffff;">
+        <svg viewBox="0 0 700 228" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
+          <defs>
+            <marker id="farr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+            </marker>
+          </defs>
+          <!-- Top Half: Sub-Sampling PLL (SSPLL) -->
+          <rect x="6" y="6" width="688" height="102" rx="6" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1.2"/>
+          <text x="18" y="22" font-size="8.6" font-weight="700" fill="#0f766e">A. Sub-Sampling PLL (SSPLL) — Eliminates ÷N from Main Loop (No N² Noise Multiplication!)</text>
+
+          <line x1="18" y1="62" x2="70" y2="62" stroke="#0f766e" stroke-width="1.6" marker-end="url(#farr)"/>
+          <text x="42" y="53" font-size="7.6" font-weight="700" fill="#0f766e" text-anchor="middle">f_ref [Hz]</text>
+
+          <rect x="72" y="40" width="116" height="44" rx="4" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="130" y="57" font-size="8.2" font-weight="700" fill="#0f766e" text-anchor="middle">Sub-Sampling PD</text>
+          <text x="130" y="71" font-size="7.2" fill="#334155" text-anchor="middle">Direct VCO Sampling</text>
+
+          <line x1="188" y1="62" x2="230" y2="62" stroke="#334155" stroke-width="1.5" marker-end="url(#farr)"/>
+          <rect x="232" y="40" width="112" height="44" rx="4" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="288" y="57" font-size="8.2" font-weight="700" fill="#0f766e" text-anchor="middle">SS-CP + Pulser</text>
+          <text x="288" y="71" font-size="7.2" fill="#334155" text-anchor="middle">Gain ×N (No ÷N!)</text>
+
+          <line x1="344" y1="62" x2="384" y2="62" stroke="#334155" stroke-width="1.5" marker-end="url(#farr)"/>
+          <rect x="386" y="40" width="76" height="44" rx="4" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+          <text x="424" y="65" font-size="8.2" font-weight="700" fill="#0f766e" text-anchor="middle">LPF</text>
+
+          <line x1="462" y1="62" x2="504" y2="62" stroke="#334155" stroke-width="1.5" marker-end="url(#farr)"/>
+          <rect x="506" y="40" width="110" height="44" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+          <text x="561" y="57" font-size="8.2" font-weight="700" fill="#b45309" text-anchor="middle">LC-VCO + Buf</text>
+          <text x="561" y="71" font-size="7.2" fill="#78350f" text-anchor="middle">f_out = N·f_ref</text>
+
+          <line x1="616" y1="62" x2="678" y2="62" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#farr)"/>
+          <text x="652" y="52" font-size="7.6" font-weight="700" fill="#1e3a8a" text-anchor="middle">&lt;50 fs</text>
+
+          <!-- Direct feedback without divider -->
+          <path d="M 638 62 L 638 96 L 130 96 L 130 85" fill="none" stroke="#0f766e" stroke-width="1.5" marker-end="url(#farr)"/>
+          <rect x="292" y="88" width="184" height="15" rx="3" fill="#ccfbf1"/>
+          <text x="384" y="98.5" font-size="7.2" font-weight="700" fill="#0f766e" text-anchor="middle">Direct VCO Feedback (Aux FLL locks freq)</text>
+
+          <!-- Bottom Half: DTC-Assisted Fractional-N ADPLL -->
+          <rect x="6" y="118" width="688" height="104" rx="6" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.2"/>
+          <text x="18" y="134" font-size="8.6" font-weight="700" fill="#1d4ed8">B. DTC-Assisted Fractional-N ADPLL — Cancels ΔΣ Quantization Error Before PD (Sub-ps Linearization)</text>
+
+          <line x1="18" y1="168" x2="58" y2="168" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#farr)"/>
+          <text x="36" y="160" font-size="7.4" font-weight="700" fill="#1d4ed8" text-anchor="middle">f_ref</text>
+
+          <rect x="60" y="148" width="106" height="40" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="1.6"/>
+          <text x="113" y="164" font-size="8.1" font-weight="700" fill="#1e3a8a" text-anchor="middle">Sub-ps DTC</text>
+          <text x="113" y="177" font-size="7" fill="#1d4ed8" text-anchor="middle">Δt = −q_err · T_VCO</text>
+
+          <line x1="166" y1="168" x2="200" y2="168" stroke="#334155" stroke-width="1.5" marker-end="url(#farr)"/>
+          <rect x="202" y="148" width="104" height="40" rx="4" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="254" y="164" font-size="8" font-weight="700" fill="#1e3a8a" text-anchor="middle">BBPD / Narrow</text>
+          <text x="254" y="177" font-size="7.1" fill="#334155" text-anchor="middle">TDC (Near 0-phase)</text>
+
+          <line x1="306" y1="168" x2="342" y2="168" stroke="#334155" stroke-width="1.5" marker-end="url(#farr)"/>
+          <rect x="344" y="148" width="120" height="40" rx="4" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="404" y="164" font-size="8" font-weight="700" fill="#6d28d9" text-anchor="middle">Digital LPF + LMS</text>
+          <text x="404" y="177" font-size="7" fill="#5b21b6" text-anchor="middle">DTC Gain/INL Cal</text>
+
+          <line x1="464" y1="168" x2="504" y2="168" stroke="#334155" stroke-width="1.5" marker-end="url(#farr)"/>
+          <rect x="506" y="148" width="110" height="40" rx="4" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+          <text x="561" y="164" font-size="8.2" font-weight="700" fill="#b45309" text-anchor="middle">Multi-Core DCO</text>
+          <text x="561" y="177" font-size="7.1" fill="#78350f" text-anchor="middle">Class-F LC Tank</text>
+
+          <line x1="616" y1="168" x2="678" y2="168" stroke="#1e3a8a" stroke-width="1.8" marker-end="url(#farr)"/>
+          <text x="652" y="159" font-size="7.4" font-weight="700" fill="#1e3a8a" text-anchor="middle">f_out</text>
+
+          <!-- Feedback MMD + DSM to DTC -->
+          <path d="M 638 168 L 638 206 L 444 206" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#farr)"/>
+          <rect x="330" y="194" width="112" height="22" rx="3" fill="#ffffff" stroke="#2563eb" stroke-width="1.2"/>
+          <text x="386" y="208" font-size="7.4" font-weight="700" fill="#1e3a8a" text-anchor="middle">MMD (÷N.f) + ΔΣM</text>
+          <path d="M 330 206 L 254 206 L 254 189" fill="none" stroke="#334155" stroke-width="1.4" marker-end="url(#farr)"/>
+          <path d="M 254 206 L 113 206 L 113 189" fill="none" stroke="#dc2626" stroke-width="1.3" stroke-dasharray="4,2" marker-end="url(#farr)"/>
+          <text x="184" y="202" font-size="7" font-weight="700" fill="#dc2626" text-anchor="middle">q_err feedforward</text>
+        </svg>
+        <div class="fig-cap">
+          <span class="zh">图 8：现代超低抖动 PLL 两大核心范式——(A) 亚采样锁相环 SSPLL（主环去 ÷N，消除 N² 噪底放大）与 (B) DTC 辅助小数分频 ADPLL（前馈抵消 ΔΣ 量化误差）</span>
+          <span class="en">Fig. 8: Two dominant modern ultra-low-jitter PLL paradigms — (A) Sub-Sampling PLL (removes ÷N from main loop) and (B) DTC-Assisted Fractional-N ADPLL (cancels ΔΣ quantization error before PD)</span>
+        </div>
+      </div>
+
+      <!-- 6 Frontier Technologies Deep-Dive Grid -->
+      <div class="grid-2">
+        <div class="card teal">
+          <div class="card-title"><span class="zh">① 亚采样锁相环（Sub-Sampling PLL, SSPLL）</span><span class="en">1. Sub-Sampling PLL (SSPLL)</span></div>
+          <p><span class="zh"><b>产生目的：</b>彻底打破传统 CP-PLL 中反馈分频器 N 将 PFD/CP 带内噪声功率放大 <b>N<sup>2</sup> 倍（+20 log<sub>10</sub>N dB）</b> 的物理天花板（如 N = 100 时直接恶化 +40 dB）。<br>
+          <b>如何实现：</b>用干净参考时钟 f<sub>ref</sub> 直接对高频 VCO 正弦输出进行亚采样（SSPD），把高频相位误差直接搬移成采样电压，再经脉冲宽度控制（Pulser）驱动跨导级 SS-CP；主环完全移除 &divide;N 分频器，等效鉴相增益放大 N 倍。由于亚采样无法区分谐波倍频，需并联一个低功耗<b>辅助频率锁定环（Aux FLL）</b>在失锁时抓频、锁定后自动关断。<br>
+          <b>前沿指标：</b>RMS 抖动 <b>&lt; 40–50 fs</b>，PLL FoM<sub>J</sub> 达 <b>&minus;252 ~ &minus;256 dB</b>。</span>
+          <span class="en"><b>Motivation:</b> Breaks the classic CP-PLL wall where feedback division amplifies PFD/CP in-band phase noise power by <b>N<sup>2</sup> (+20 log<sub>10</sub>N dB)</b>.<br>
+          <b>Implementation:</b> A Sub-Sampling PD (SSPD) directly samples the VCO sine wave with f<sub>ref</sub>, converting phase error into voltage and driving a pulsed transconductance CP — removing &divide;N from the main loop and boosting PD gain by N&times;. A low-power <b>Auxiliary FLL</b> prevents harmonic false-locking during acquisition and powers down once locked.<br>
+          <b>Benchmark:</b> <b>&lt; 40–50 fs</b> RMS jitter, FoM<sub>J</sub> = <b>&minus;252 to &minus;256 dB</b>.</span></p>
+        </div>
+
+        <div class="card blue">
+          <div class="card-title"><span class="zh">② 注入锁定 PLL 与倍频 DLL（IL-PLL / MDLL）</span><span class="en">2. Injection-Locked PLL (IL-PLL) &amp; Multiplying DLL (MDLL)</span></div>
+          <p><span class="zh"><b>产生目的：</b>传统 CP-PLL 环路带宽受 Gardiner 稳定极限（f<sub>BW</sub> &le; f<sub>ref</sub>/10）约束，无法滤除高相噪环形振荡器（Ring-VCO）或低 Q 毫米波 VCO 的宽带 1/f<sup>2</sup> 噪声。<br>
+          <b>如何实现：</b><b>IL-PLL</b> 将窄脉冲化的参考边沿周期性直接注入 VCO 谐振腔，强行重置相位，等效获得接近 <b>f<sub>ref</sub>/2</b> 的超宽带 VCO 噪声抑制，并辅以<b>自动频率/延时校准环（FTL）</b>消除温漂频偏引起的参考杂散；<b>MDLL</b> 则每 N 个周期用多路复用器（MUX）把参考边沿直接替换进 Ring-VCO，让相位误差周期清零不累积。<br>
+          <b>前沿指标：</b>无电感极小面积 Ring-MDLL 可达 <b>&lt; 150–250 fs</b>；LC IL-PLL 可达 <b>&lt; 30–50 fs</b>。</span>
+          <span class="en"><b>Motivation:</b> Overcomes the Gardiner stability ceiling (f<sub>BW</sub> &le; f<sub>ref</sub>/10) that prevents classic PLLs from suppressing broadband Ring-VCO or low-Q mmWave VCO phase noise.<br>
+          <b>Implementation:</b> <b>IL-PLL</b> injects narrow reference pulses directly into the VCO tank to reset phase periodically (achieving ~f<sub>ref</sub>/2 noise suppression), paired with a <b>Frequency-Tracking Loop (FTL)</b> to suppress reference spurs across PVT. <b>MDLL</b> multiplexes a clean reference edge into a Ring-VCO every N cycles so phase error never accumulates.<br>
+          <b>Benchmark:</b> Inductor-less MDLL <b>&lt; 150–250 fs</b>; LC IL-PLL <b>&lt; 30–50 fs</b>.</span></p>
+        </div>
+
+        <div class="card purple">
+          <div class="card-title"><span class="zh">③ DTC 辅助小数分频全数字锁相环（DTC-Assisted Frac-N ADPLL）</span><span class="en">3. DTC-Assisted Fractional-N ADPLL / BBPLL</span></div>
+          <p><span class="zh"><b>产生目的：</b>小数分频（Frac-N）的 &Delta;&Sigma; 分频比跳变会产生 &plusmn;1~2 个 VCO 周期的巨大瞬时相位误差，逼迫 TDC 做大动态范围且引发严重非线性小数杂散（Fractional Spur）。<br>
+          <b>如何实现：</b>在鉴相器前插入亚皮秒分辨的<b>数字时间转换器（DTC）</b>，根据 &Delta;&Sigma; 调制器的已知量化误差前馈延时参考边沿，把相位误差预先抵消到接近零！由此后端只需极窄量程 TDC 甚至 <b>1-bit Bang-Bang PD（BBPD）</b>，再通过片上 <b>LMS 后台增益与 INL 非线性校准</b>消除 DTC 失真。<br>
+          <b>前沿指标：</b>小数杂散 <b>&lt; &minus;70 dBc</b>，小数模式 RMS 抖动 <b>50–80 fs</b>。</span>
+          <span class="en"><b>Motivation:</b> Eliminates the large &plusmn;1–2 T<sub>VCO</sub> &Delta;&Sigma; quantization phase swings in Fractional-N PLLs that force wide-range power-hungry TDCs and cause severe fractional spurs.<br>
+          <b>Implementation:</b> A sub-picosecond <b>Digital-to-Time Converter (DTC)</b> placed before the PD pre-cancels the known &Delta;&Sigma; quantization error via feedforward delay. The PD then operates near zero phase error (even a 1-bit BBPD suffices), while on-chip <b>background LMS calibration</b> cancels DTC gain and INL nonlinearity.<br>
+          <b>Benchmark:</b> Fractional spurs <b>&lt; &minus;70 dBc</b>, frac-N RMS jitter <b>50–80 fs</b>.</span></p>
+        </div>
+
+        <div class="card amber">
+          <div class="card-title"><span class="zh">④ 先进工艺全数字 PLL 与噪声整形 TDC（ADPLL / GRO-TDC）</span><span class="en">4. Scaled-CMOS ADPLL &amp; Sub-Gate-Delay / Noise-Shaping TDC</span></div>
+          <p><span class="zh"><b>产生目的：</b>在 3nm/5nm FinFET/GAA（V<sub>DD</sub> &le; 0.75 V）下，模拟电荷泵电流失配与大面积片上滤波电容漏电严重，且无法享受数字工艺面积缩放红利。<br>
+          <b>如何实现：</b>以 <b>TDC</b> 替代 PFD+CP、以可综合<b>数字 PI 滤波器（DLF）</b>替代大电容 LPF（面积骤降 70%+，且支持无毛刺动态切带宽实现微秒级快锁）、以<b>数控振荡器（DCO）</b>替代 VCO；通过<b>游标（Vernier）TDC</b>、<b>时间放大器（TA）</b>或<b>门控环形振荡器（GRO-TDC，一阶量化噪声整形）</b>把时间分辨率压到远小于单级反相器延时（&lt; 1 ps）。<br>
+          <b>前沿指标：</b>高度数字可移植，支持多标准 SoC 与快速跳频（Wi-Fi 7 / 5G NR）。</span>
+          <span class="en"><b>Motivation:</b> Analog charge pumps and large on-chip passive loop capacitors suffer severe leakage, mismatch, and poor area scaling in 3nm/5nm FinFET/GAA (V<sub>DD</sub> &le; 0.75 V).<br>
+          <b>Implementation:</b> Replaces PFD+CP with a <b>TDC</b>, passive LPF with a synthesizable <b>Digital Loop Filter (DLF)</b> (70%+ area savings + gear-shifting fast lock), and VCO with a <b>DCO</b>. Uses <b>Vernier TDCs</b>, <b>Time Amplifiers</b>, or <b>Gated Ring Oscillator (GRO) TDCs</b> (1st-order noise shaping) to beat raw inverter delay (&lt; 1 ps resolution).<br>
+          <b>Benchmark:</b> Fully portable across advanced nodes; ideal for fast-hopping SoCs (Wi-Fi 7 / 5G).</span></p>
+        </div>
+
+        <div class="card teal">
+          <div class="card-title"><span class="zh">⑤ 恒斜率 DTC 亚采样小数分频 PLL（Fractional-N SSPLL）</span><span class="en">5. Constant-Slope DTC Fractional-N Sampling PLL</span></div>
+          <p><span class="zh"><b>产生目的：</b>把 SSPLL 的世界纪录级低带内噪底拓展到<b>小数分频（Fractional-N）</b>场景——但普通变容 DTC 存在信号相关斜率变化与严重热噪声，会毁掉亚采样增益优势。<br>
+          <b>如何实现：</b>采用<b>恒斜率（Constant-Slope）DTC</b>（恒流源线性斜坡 + 固定阈值比较，极大压低 INL 与热噪声）配合<b>隔离采样缓冲器</b>与<b>采样点电荷共享抵消</b>，让小数分频也能直接利用 VCO 高斜率亚采样鉴相。<br>
+          <b>前沿指标：</b>2023–2026 ISSCC 顶刊霸榜架构，小数模式仍可做到 <b>&lt; 45–60 fs</b>、FoM<sub>J</sub> <b>&minus;252 dB</b>。</span>
+          <span class="en"><b>Motivation:</b> Extends SSPLL's record-low in-band noise into <b>Fractional-N synthesis</b> without letting conventional variable-slope DTC nonlinearity and thermal noise ruin the sampling floor.<br>
+          <b>Implementation:</b> Pairs a <b>Constant-Slope DTC</b> (fixed-current ramp + fixed threshold for ultra-low INL and jitter) with an <b>isolated sampling buffer</b> and charge-sharing quantization cancellation.<br>
+          <b>Benchmark:</b> Dominant 2023–2026 ISSCC record-holder: <b>&lt; 45–60 fs</b> frac-N jitter, FoM<sub>J</sub> <b>&minus;252 dB</b>.</span></p>
+        </div>
+
+        <div class="card blue">
+          <div class="card-title"><span class="zh">⑥ 多核耦合与 Class-F 谐波整形 VCO（面向 224G/448G &amp; 6G）</span><span class="en">6. Multi-Core Coupled &amp; Class-F<sub>23</sub> VCOs (224G/448G &amp; 6G)</span></div>
+          <p><span class="zh"><b>产生目的：</b>单核 LC-VCO 的相噪在低 V<sub>DD</sub> 下已逼近热力学 Q 值极限，且先进工艺 1/f 闪烁噪声拐点高达数 MHz，成为 224G/448G SerDes 与 6G 毫米波本振的最后瓶颈。<br>
+          <b>如何实现：</b>将 M 个相同 LC-VCO 强耦合为<b>多核振荡器（Dual/Quad-Core VCO）</b>，功耗增 M 倍的同时相噪直接下降 <b>10 log<sub>10</sub>M dB</b>（4 核直降 6 dB）；利用双谐振变压器构建 <b>Class-F<sub>23</sub> 谐波整形波形</b>（增强二次/三次谐波使波形接近方波，压低过零区有效 ISF），把 1/f<sup>3</sup> 闪烁噪声拐点压低 10 倍以上！<br>
+          <b>前沿指标：</b>10–30 GHz 频段 1 MHz 频偏相噪可达 <b>&minus;125 ~ &minus;135 dBc/Hz</b>，FoM &gt; <b>192 dBc/Hz</b>。</span>
+          <span class="en"><b>Motivation:</b> Single-core LC-VCOs hit thermal tank-Q limits at low V<sub>DD</sub>, while high nanoscale 1/f corners (&gt;1 MHz) bottleneck 224G/448G SerDes and 6G mmWave LOs.<br>
+          <b>Implementation:</b> <b>Multi-core coupled LC-VCOs</b> (M cores) lower phase noise by <b>10 log<sub>10</sub>M dB</b> (6 dB for quad-core); transformer-based <b>Class-F<sub>23</sub> harmonic shaping</b> sharpens zero-crossings to suppress the Impulse Sensitivity Function (ISF) and push the 1/f<sup>3</sup> corner down by &gt;10&times;.<br>
+          <b>Benchmark:</b> <b>&minus;125 to &minus;135 dBc/Hz</b> @ 1 MHz offset (10–30 GHz), VCO FoM &gt; <b>192 dBc/Hz</b>.</span></p>
+        </div>
+      </div>
+
+      <!-- Frontier PLL Comparison Table -->
+      <div class="table-wrap" style="margin-top:16px;">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="zh">前沿 PLL 架构</span><span class="en">Frontier PLL Architecture</span></th>
+              <th><span class="zh">典型 RMS 抖动</span><span class="en">Typical RMS Jitter</span></th>
+              <th><span class="zh">PLL FoM<sub>J</sub> [dB]</span><span class="en">PLL FoM<sub>J</sub> [dB]</span></th>
+              <th><span class="zh">小数分频支持</span><span class="en">Frac-N?</span></th>
+              <th><span class="zh">核心优势与主战场</span><span class="en">Core Strength &amp; Target Application</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-bold">Classic CP-PLL (传统)</td>
+              <td class="col-math">150–400 fs</td>
+              <td class="col-math">&minus;235 ~ &minus;242 dB</td>
+              <td>Yes (&Delta;&Sigma;M)</td>
+              <td><span class="zh">成熟稳健，但受 N<sup>2</sup> 噪底与大滤波电容限制</span><span class="en">Mature baseline, limited by N<sup>2</sup> noise &amp; large LPF cap</span></td>
+            </tr>
+            <tr style="background:#f0fdfa;">
+              <td class="col-bold" style="color:#0f766e;">SSPLL / Frac-N SSPLL</td>
+              <td class="col-math" style="color:#0f766e;font-weight:700;">30–60 fs</td>
+              <td class="col-math" style="color:#0f766e;font-weight:700;">&minus;252 ~ &minus;256 dB</td>
+              <td>Yes (w/ CS-DTC)</td>
+              <td><span class="zh">消除 N<sup>2</sup> 放大，224G/448G SerDes 与 6G 毫米波首选</span><span class="en">Eliminates N<sup>2</sup> penalty; top choice for 224G/448G SerDes &amp; 6G</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold">IL-PLL / Ring-MDLL</td>
+              <td class="col-math">30–200 fs</td>
+              <td class="col-math">&minus;246 ~ &minus;254 dB</td>
+              <td>Limited / Cal</td>
+              <td><span class="zh">超宽带 VCO 滤噪；MDLL 无电感、面积极小（CPU/AI 核时钟）</span><span class="en">Wideband VCO filtering; inductor-less MDLL for compact CPU/AI clocks</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold">DTC-Assisted ADPLL</td>
+              <td class="col-math">50–90 fs</td>
+              <td class="col-math">&minus;248 ~ &minus;253 dB</td>
+              <td>Yes (Low Spur)</td>
+              <td><span class="zh">全数字可缩放、快锁低杂散，5G/Wi-Fi 7 射频主力</span><span class="en">Scaled-CMOS friendly, fast-lock, low-spur; 5G/Wi-Fi 7 RF workhorse</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout blue">
+        <span class="zh"><strong>PLL 抖动优值公式：</strong><b>FoM<sub>J</sub> = 10 log<sub>10</sub>[(t<sub>j,rms</sub> / 1 s)<sup>2</sup> &middot; (P<sub>DC</sub> / 1 mW)]</b> [dB]（越负越好；每改善 3 dB 意味着相同抖动下功耗减半，或相同功耗下抖动降低 &radic;2 倍）。</span>
+        <span class="en"><strong>PLL Jitter Figure of Merit:</strong> <b>FoM<sub>J</sub> = 10 log<sub>10</sub>[(t<sub>j,rms</sub> / 1 s)<sup>2</sup> &middot; (P<sub>DC</sub> / 1 mW)]</b> [dB] (more negative is better; &minus;3 dB means half the power at the same jitter).</span>
       </div>
     </article>
 

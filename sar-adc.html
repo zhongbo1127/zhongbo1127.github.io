@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SAR ADC Architecture, CDAC Switching, Noise Budget &amp; FoM Analysis · Analog IC Blog</title>
+  <meta name="description" content="Bilingual Data Converter IC Design Reference: SAR ADC binary search, charge-redistribution CDAC switching energy, StrongARM comparator, kT/C & aperture jitter noise budget, DNL/INL/ENOB/FoM, and interactive calculator.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .dc-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .dc-field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 3px; }
+    .dc-field input { width: 100%; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: "JetBrains Mono", monospace; font-size: 13px; color: #0f172a; background: #ffffff; }
+    .dc-field input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px #dbeafe; }
+    .loss-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; margin: 12px 0 6px; background: #e2e8f0; }
+    .loss-bar span { display: block; height: 100%; transition: width 0.2s; }
+    .dc-warn { display: none; margin-top: 10px; padding: 9px 12px; border-radius: 6px; background: #fef2f2; border-left: 4px solid #dc2626; color: #991b1b; font-size: 12.8px; line-height: 1.5; }
+    @media (max-width: 720px) { .dc-inputs { grid-template-columns: 1fr 1fr; } }
+  </style>
+  <script defer src="sar-adc.js"></script>
+</head>
+<body class="lang-en">
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>zhongbo1127 · Analog IC Blog</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html"><span class="zh">← 首页</span><span class="en">← Home</span></a>
+        <a href="#sar-arch"><span class="zh">架构与二分搜索</span><span class="en">Architecture</span></a>
+        <a href="#sar-cdac"><span class="zh">CDAC 开关能耗</span><span class="en">CDAC Energy</span></a>
+        <a href="#sar-metrics"><span class="zh">静态/动态指标</span><span class="en">Metrics</span></a>
+        <a href="#sar-noise"><span class="zh">噪声与抖动预算</span><span class="en">Noise Budget</span></a>
+        <a href="#sar-calc"><span class="zh">计算器</span><span class="en">Calculator</span></a>
+        <a class="nav-pill" href="pll-jitter.html">PLL →</a>
+        <a class="nav-pill" href="dcdc.html">DC/DC →</a>
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+          <button type="button" class="lang-btn" data-lang="bi" aria-pressed="false">双语</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="container">
+      <div class="kicker">DATA CONVERTERS · SUCCESSIVE APPROXIMATION REGISTER (SAR) ADC</div>
+      <h1>
+        <span class="zh">SAR ADC 基础架构、CDAC 开关能耗、噪声预算与 FOM 深度分析</span>
+        <span class="en">SAR ADC Fundamentals: Architecture, CDAC Switching, Noise Budget &amp; FoM</span>
+      </h1>
+      <p class="hero-lead">
+        <span class="zh">系统拆解逐次逼近型 ADC（SAR ADC）的二分搜索工作时序、电荷再分配电容阵列（CDAC）与低功耗开关策略（Monotonic / Vcm-Based）、静态与动态性能指标（DNL/INL/SNR/SNDR/SFDR/ENOB/FoM）、四大噪声源预算（量化、kT/C、比较器、时钟孔径抖动）以及异步时序与冗余纠错机制。</span>
+        <span class="en">A comprehensive bilingual IC design reference covering SAR ADC binary-search operation, charge-redistribution CDAC architectures and energy-saving switching schemes (Monotonic / Vcm-Based), static/dynamic metrics (DNL/INL/SNDR/SFDR/ENOB/FoM), four-source noise budgets (quantization, kT/C, comparator, aperture jitter), asynchronous timing, and digital redundancy.</span>
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="pdfs/SAR_ADC_Architecture_Noise_and_Design_Analysis.pdf" target="_blank">
+          <span class="zh">下载 SAR ADC 深度分析 PDF (5页·6图) ↗</span>
+          <span class="en">Download SAR ADC Analysis PDF (5p·6 Figs) ↗</span>
+        </a>
+        <a class="btn" href="#sar-calc">
+          <span class="zh">打开 SAR ADC 噪声与 FOM 计算器 ↓</span>
+          <span class="en">Open SAR ADC Noise &amp; FoM Calculator ↓</span>
+        </a>
+        <a class="btn" href="index.html">
+          <span class="zh">返回模拟 IC 博客首页 ←</span>
+          <span class="en">Back to Blog Home ←</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+
+    <!-- ==================== SECTION 1: ARCHITECTURE & BINARY SEARCH ==================== -->
+    <article class="section-card" id="sar-arch">
+      <h2>
+        <span class="zh">一、 SAR ADC 核心架构与二分搜索（Binary Search）原理</span>
+        <span class="en">1. SAR ADC Architecture &amp; Binary-Search Operation</span>
+      </h2>
+      <p class="intro-p">
+        <span class="zh">SAR ADC 是现代 CMOS 工艺中<strong>能效最高、数字友好度最强</strong>的中高精度（8–16 bit、kS/s 至数百 MS/s）模数转换架构。它不需要高增益运放，仅由四个核心模块组成：<b>自举采样开关（Bootstrapped S&amp;H）</b>、<b>电荷再分配电容阵列（CDAC）</b>、<b>动态比较器（StrongARM）</b>以及<b>逐次逼近数字逻辑（SAR Logic）</b>。</span>
+        <span class="en">SAR ADCs achieve the highest energy efficiency in nanoscale CMOS for medium-to-high resolution (8–16 bits, kS/s to hundreds of MS/s) because they eliminate power-hungry op-amps and rely on four scaling-friendly blocks: a <b>Bootstrapped S&amp;H</b>, a <b>Charge-Redistribution CDAC</b>, a <b>Dynamic Comparator (StrongARM)</b>, and <b>SAR Digital Logic</b>.</span>
+      </p>
+
+      <!-- Figure 1: Differential SAR ADC Architecture SVG -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 700 174" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
+          <defs>
+            <marker id="sarr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+            </marker>
+          </defs>
+          <!-- Input -->
+          <line x1="12" y1="54" x2="66" y2="54" stroke="#2563eb" stroke-width="1.8" marker-end="url(#sarr)"/>
+          <text x="38" y="45" font-size="8.2" font-weight="700" fill="#2563eb" text-anchor="middle">V_in [V]</text>
+          <text x="38" y="67" font-size="7.2" fill="#64748b" text-anchor="middle">(Diff. ±V_ref)</text>
+
+          <!-- Block 1: Bootstrapped S&H -->
+          <rect x="68" y="28" width="110" height="52" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+          <text x="123" y="46" font-size="8.4" font-weight="700" fill="#1e3a8a" text-anchor="middle">Bootstrapped S&amp;H</text>
+          <text x="123" y="59" font-size="7.4" fill="#334155" text-anchor="middle">自举采样开关 (恒定 V_GS)</text>
+          <text x="123" y="72" font-size="7.2" fill="#64748b" text-anchor="middle">CLK_s [Hz] (f_s)</text>
+
+          <line x1="178" y1="54" x2="218" y2="54" stroke="#334155" stroke-width="1.6" marker-end="url(#sarr)"/>
+
+          <!-- Block 2: CDAC -->
+          <rect x="220" y="24" width="136" height="60" rx="5" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.6"/>
+          <text x="288" y="42" font-size="8.5" font-weight="700" fill="#0f766e" text-anchor="middle">N-bit Binary CDAC</text>
+          <text x="288" y="55" font-size="7.5" fill="#334155" text-anchor="middle">2^(N-1)C_u ... 2C_u, C_u, C_u</text>
+          <text x="288" y="70" font-size="7.3" fill="#0f766e" text-anchor="middle">V_ref [V] · Total C_tot [pF]</text>
+
+          <line x1="356" y1="54" x2="404" y2="54" stroke="#334155" stroke-width="1.6" marker-end="url(#sarr)"/>
+          <text x="380" y="45" font-size="7.6" font-weight="700" fill="#0f766e" text-anchor="middle">V_DAC [V]</text>
+
+          <!-- Block 3: Dynamic Comparator -->
+          <polygon points="406,24 406,84 484,54" fill="#fffbeb" stroke="#d97706" stroke-width="1.7"/>
+          <text x="433" y="48" font-size="8" font-weight="700" fill="#b45309" text-anchor="middle">StrongARM</text>
+          <text x="433" y="61" font-size="7.2" fill="#78350f" text-anchor="middle">Comp</text>
+          <text x="445" y="18" font-size="7.3" font-weight="700" fill="#b45309" text-anchor="middle">σ_cmp [μVrms]</text>
+
+          <line x1="484" y1="54" x2="532" y2="54" stroke="#334155" stroke-width="1.6" marker-end="url(#sarr)"/>
+          <text x="508" y="45" font-size="7.5" font-weight="700" fill="#334155" text-anchor="middle">1/0</text>
+
+          <!-- Block 4: SAR Logic -->
+          <rect x="534" y="28" width="108" height="52" rx="5" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+          <text x="588" y="47" font-size="8.5" font-weight="700" fill="#6d28d9" text-anchor="middle">SAR Logic</text>
+          <text x="588" y="60" font-size="7.3" fill="#334155" text-anchor="middle">逐次逼近寄存器</text>
+          <text x="588" y="72" font-size="7.2" fill="#6d28d9" text-anchor="middle">Async / Sync</text>
+
+          <!-- Digital Output -->
+          <line x1="642" y1="54" x2="688" y2="54" stroke="#6d28d9" stroke-width="1.8" marker-end="url(#sarr)"/>
+          <text x="668" y="44" font-size="7.8" font-weight="700" fill="#6d28d9" text-anchor="middle">D[N-1:0]</text>
+          <text x="668" y="67" font-size="7" fill="#64748b" text-anchor="middle">[Code]</text>
+
+          <!-- Feedback bus from SAR Logic to CDAC -->
+          <path d="M 588 80 L 588 134 L 288 134 L 288 86" fill="none" stroke="#7c3aed" stroke-width="1.6" marker-end="url(#sarr)"/>
+          <rect x="366" y="122" width="154" height="22" rx="4" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="1"/>
+          <text x="443" y="136" font-size="7.6" font-weight="700" fill="#6d28d9" text-anchor="middle">N-bit CDAC Switch Control (MSB → LSB)</text>
+
+          <!-- Bottom note -->
+          <text x="350" y="164" font-size="7.6" fill="#475569" text-anchor="middle">1 conversion = 1 Sampling Phase (T_track) + N Bit-Cycling Phases (T_conv) → Total Period T_s = 1 / f_s [s]</text>
+        </svg>
+        <div class="fig-cap">
+          <span class="zh">图 1：差分电荷再分配 SAR ADC 系统架构框图（已标注全部节点物理量与单位）</span>
+          <span class="en">Fig. 1: Charge-redistribution SAR ADC block diagram with node physical quantities and units</span>
+        </div>
+      </div>
+
+      <!-- Figure 2: Binary Search Timing Waveform SVG -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 700 184" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
+          <rect x="64" y="14" width="600" height="134" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <!-- Reference voltage levels: Vref(22), 3/4(54), 1/2(86), 1/4(118), 0(148) -->
+          <g stroke="#e2e8f0" stroke-width="0.8">
+            <line x1="64" y1="22" x2="664" y2="22"/><line x1="64" y1="54" x2="664" y2="54"/>
+            <line x1="64" y1="86" x2="664" y2="86"/><line x1="64" y1="118" x2="664" y2="118"/>
+          </g>
+          <g font-size="7.4" fill="#475569" text-anchor="end">
+            <text x="58" y="25">V_ref</text><text x="58" y="57">¾ V_ref</text><text x="58" y="89">½ V_ref</text>
+            <text x="58" y="121">¼ V_ref</text><text x="58" y="150">0 V</text>
+          </g>
+          <text x="18" y="81" font-size="8" font-weight="700" fill="#1e3a8a" text-anchor="middle" transform="rotate(-90 18 81)">Voltage V_DAC [V]</text>
+
+          <!-- Vertical phase dividers: Sample(64..184), B3(184..304), B2(304..424), B1(424..544), B0(544..664) -->
+          <g stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,2">
+            <line x1="184" y1="14" x2="184" y2="148"/><line x1="304" y1="14" x2="304" y2="148"/>
+            <line x1="424" y1="14" x2="424" y2="148"/><line x1="544" y1="14" x2="544" y2="148"/>
+          </g>
+
+          <!-- Target sampled V_in = 0.65 * Vref => y = 148 - 0.65*126 = 66.1 -->
+          <line x1="64" y1="66.1" x2="664" y2="66.1" stroke="#dc2626" stroke-width="1.5" stroke-dasharray="5,3"/>
+          <text x="658" y="61" font-size="7.6" font-weight="700" fill="#dc2626" text-anchor="end">Sampled V_in = 0.65 V_ref (Code 1010)</text>
+
+          <!-- Binary search steps: Sample -> 0.5 (y=86, <0.65 -> B3=1) -> 0.75 (y=54, >0.65 -> B2=0) -> 0.625 (y=69.2, <0.65 -> B1=1) -> 0.6875 (y=61.4, >0.65 -> B0=0) -->
+          <polyline fill="none" stroke="#2563eb" stroke-width="2.3"
+            points="70,110 110,82 145,66.1 184,66.1 184,86 304,86 304,54 424,54 424,69.2 544,69.2 544,61.4 660,61.4"/>
+
+          <!-- Decision badges -->
+          <rect x="88" y="126" width="72" height="16" rx="3" fill="#eff6ff" stroke="#93c5fd"/>
+          <text x="124" y="137" font-size="7.3" font-weight="700" fill="#1d4ed8" text-anchor="middle">Track &amp; Hold</text>
+          <text x="244" y="100" font-size="7.6" font-weight="700" fill="#0f766e" text-anchor="middle">½ V_ref &lt; V_in → B₃=1</text>
+          <text x="364" y="47" font-size="7.6" font-weight="700" fill="#b45309" text-anchor="middle">¾ V_ref &gt; V_in → B₂=0</text>
+          <text x="484" y="83" font-size="7.6" font-weight="700" fill="#0f766e" text-anchor="middle">⅝ V_ref &lt; V_in → B₁=1</text>
+          <text x="604" y="48" font-size="7.6" font-weight="700" fill="#b45309" text-anchor="middle">11/16 &gt; V_in → B₀=0</text>
+
+          <g font-size="7.6" font-weight="700" fill="#334155" text-anchor="middle">
+            <text x="124" y="162">Sampling (T_track)</text><text x="244" y="162">Cycle 1 (MSB)</text>
+            <text x="364" y="162">Cycle 2</text><text x="484" y="162">Cycle 3</text><text x="604" y="162">Cycle 4 (LSB)</text>
+          </g>
+          <text x="664" y="177" font-size="7.6" font-weight="700" fill="#334155" text-anchor="end">Time t [ns] / Bit-Cycling Steps</text>
+        </svg>
+        <div class="fig-cap">
+          <span class="zh">图 2：4-bit SAR ADC 二分搜索逐次逼近时序波形（横轴：时间 [ns]；纵轴：V<sub>DAC</sub> [V]）</span>
+          <span class="en">Fig. 2: 4-bit SAR ADC binary-search waveform converging to V<sub>in</sub> = 0.65 V<sub>ref</sub> (X-axis: Time [ns], Y-axis: Voltage [V])</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== SECTION 2: CDAC SWITCHING ENERGY ==================== -->
+    <article class="section-card" id="sar-cdac">
+      <h2>
+        <span class="zh">二、 电荷再分配 CDAC 与低功耗开关策略（功耗直降 88%）</span>
+        <span class="en">2. Charge-Redistribution CDAC &amp; Energy-Efficient Switching Schemes</span>
+      </h2>
+      <p class="intro-p">
+        <span class="zh">在 10–14 bit SAR ADC 中，总采样电容 C<sub>tot</sub> = 2<sup>N</sup>C<sub>u</sub> 随分辨率指数增长。传统开关方案（Conventional）在每次试错回退（Down-transition）时都会浪费大量参考源电荷；采用 <strong>Monotonic（Set-and-Down）</strong> 或 <strong>V<sub>cm</sub>-Based（Merged Capacitor Switching）</strong> 策略可将 CDAC 平均开关能耗降低 <strong>81%–88%</strong>，同时总电容面积减半！</span>
+        <span class="en">Because binary CDAC area scales as 2<sup>N</sup>C<sub>u</sub>, conventional trial-and-error switching wastes substantial energy on "down" transitions. Modern differential schemes — <strong>Monotonic (Set-and-Down)</strong> and <strong>V<sub>cm</sub>-Based (MCS)</strong> — cut average switching energy by <strong>81–88%</strong> while halving total capacitance!</span>
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="zh">CDAC 开关策略</span><span class="en">Switching Scheme</span></th>
+              <th><span class="zh">平均开关能耗 [CV<sub>ref</sub><sup>2</sup>]</span><span class="en">Avg Energy [CV<sub>ref</sub><sup>2</sup>]</span></th>
+              <th><span class="zh">相对传统节能</span><span class="en">Energy Saving</span></th>
+              <th><span class="zh">共模电压 V<sub>cm</sub> 与电容面积</span><span class="en">Common-Mode &amp; Area</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-bold">Conventional (传统)</td>
+              <td class="col-math">&approx; 1363 C<sub>u</sub>V<sub>ref</sub><sup>2</sup> (10-bit)</td>
+              <td>Baseline (0%)</td>
+              <td><span class="zh">共模恒定，但总电容大、Down 翻转极耗电</span><span class="en">Constant V<sub>cm</sub>; large area, wasteful down-switching</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold">Monotonic (Set-and-Down)</td>
+              <td class="col-math">&approx; 255 C<sub>u</sub>V<sub>ref</sub><sup>2</sup> (10-bit)</td>
+              <td style="color:#0f766e;font-weight:700;">&minus;81.3%</td>
+              <td><span class="zh">电容面积减半；缺点是 V<sub>cm</sub> 逐位单调下降，引起比较器动态失调</span><span class="en">50% area reduction; V<sub>cm</sub> drifts downward, causing dynamic comparator offset</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold">V<sub>cm</sub>-Based (MCS)</td>
+              <td class="col-math">&approx; 170 C<sub>u</sub>V<sub>ref</sub><sup>2</sup> (10-bit)</td>
+              <td style="color:#0f766e;font-weight:700;">&minus;87.5%</td>
+              <td><span class="zh">电容面积减半且 <b>V<sub>cm</sub> 保持严格恒定</b>，工业界高速高精度首选</span><span class="en">50% area reduction + <b>constant V<sub>cm</sub></b>; industry standard for high-ENOB SAR</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="card blue">
+          <div class="card-title"><span class="zh">异步 SAR 时序（Asynchronous Timing）</span><span class="en">Asynchronous SAR Timing</span></div>
+          <p><span class="zh">传统同步 SAR 需要 N 倍高频外部时钟（如 50 MS/s 12-bit 需 &gt;650 MHz 时钟），且每位必须按最慢的亚稳态裕量留足时间。<b>异步 SAR</b> 仅需外部采样时钟 f<sub>s</sub>，比较器一旦完成判决就立刻触发 Valid 信号进入下一位，大幅提速并省去高频时钟树功耗。</span>
+          <span class="en">Synchronous SAR requires an N&times;f<sub>s</sub> external clock and wastes margin on fast bit decisions. <b>Asynchronous SAR</b> triggers each next bit immediately upon comparator Ready/Valid, eliminating high-speed clock distribution and averaging out metastability time.</span></p>
+        </div>
+        <div class="card teal">
+          <div class="card-title"><span class="zh">非二进制冗余位（Redundancy）</span><span class="en">Sub-Radix-2 Redundancy</span></div>
+          <p><span class="zh">在高速 SAR 中，前几位（MSB）电容大、RC 建立时间长，极易产生未完全建立误差。采用<b>冗余电容（如 12-bit 用 14 步逼近，基数 &lt; 2）</b>允许前几位判决容错，只要后续冗余权重之和覆盖建立误差，数字端相加即可无损纠错！</span>
+          <span class="en">Large MSB capacitors settle slowly at high speed. Adding <b>redundant bit cycles (sub-radix-2 weights)</b> lets later cycles digitally correct early incomplete DAC settling or reference droop errors without losing accuracy.</span></p>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== SECTION 3: STATIC & DYNAMIC METRICS ==================== -->
+    <article class="section-card" id="sar-metrics">
+      <h2>
+        <span class="zh">三、 SAR ADC 静态与动态核心指标及 FoM 定义</span>
+        <span class="en">3. Static &amp; Dynamic Performance Metrics and Figures of Merit</span>
+      </h2>
+
+      <!-- Figure 3: DNL/INL + FFT Spectrum SVG -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 700 186" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
+          <!-- Left: Static Transfer Curve (DNL/INL) -->
+          <rect x="6" y="4" width="320" height="176" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="166" y="19" font-size="8.6" font-weight="700" fill="#1e3a8a" text-anchor="middle">Static Linearity: DNL &amp; INL [LSB]</text>
+          <rect x="46" y="28" width="262" height="122" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
+          <line x1="46" y1="150" x2="308" y2="28" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,2"/>
+          <!-- Actual staircase with wider/narrower steps -->
+          <polyline fill="none" stroke="#2563eb" stroke-width="2"
+            points="46,150 86,150 86,126 146,126 146,102 174,102 174,78 242,78 242,54 276,54 276,28 308,28"/>
+          <!-- INL error marker -->
+          <line x1="174" y1="90" x2="174" y2="102" stroke="#dc2626" stroke-width="1.8"/>
+          <text x="192" y="99" font-size="7.4" font-weight="700" fill="#dc2626">INL [LSB]</text>
+          <!-- DNL width marker -->
+          <line x1="86" y1="136" x2="146" y2="136" stroke="#0f766e" stroke-width="1.4"/>
+          <text x="116" y="146" font-size="7.2" font-weight="700" fill="#0f766e" text-anchor="middle">W &gt; 1 LSB (DNL&gt;0)</text>
+          <text x="18" y="89" font-size="7.6" font-weight="700" fill="#1e3a8a" text-anchor="middle" transform="rotate(-90 18 89)">Output Code [LSB]</text>
+          <text x="177" y="166" font-size="7.6" font-weight="700" fill="#334155" text-anchor="middle">Analog Input Voltage V_in [V]</text>
+
+          <!-- Right: Dynamic FFT Spectrum -->
+          <rect x="338" y="4" width="356" height="176" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+          <text x="516" y="19" font-size="8.6" font-weight="700" fill="#1e3a8a" text-anchor="middle">Dynamic FFT Spectrum: SFDR, SNDR &amp; ENOB</text>
+          <rect x="382" y="28" width="298" height="122" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
+          <g font-size="7.1" fill="#475569" text-anchor="end">
+            <text x="377" y="32">0</text><text x="377" y="62">-30</text><text x="377" y="92">-60</text>
+            <text x="377" y="122">-90</text><text x="377" y="150">-120</text>
+          </g>
+          <text x="350" y="89" font-size="7.6" font-weight="700" fill="#1e3a8a" text-anchor="middle" transform="rotate(-90 350 89)">FFT Magnitude [dBFS]</text>
+          <!-- Noise floor + Fundamental (f_in at x=438, 0dBFS) + HD2(x=494) + HD3(x=550) -->
+          <polyline fill="none" stroke="#1d4ed8" stroke-width="1.6"
+            points="384,132 400,136 418,131 434,134 438,31 442,134 462,135 490,133 494,104 498,134 522,135 546,132 550,94 554,134 585,133 615,136 645,132 678,134"/>
+          <!-- SFDR arrow between Fundamental(31) and HD3(94) -->
+          <line x1="438" y1="31" x2="550" y2="31" stroke="#dc2626" stroke-width="0.9" stroke-dasharray="3,2"/>
+          <line x1="550" y1="32" x2="550" y2="93" stroke="#dc2626" stroke-width="1.4"/>
+          <text x="582" y="64" font-size="7.6" font-weight="700" fill="#dc2626" text-anchor="middle">SFDR [dB]</text>
+          <text x="458" y="42" font-size="7.3" font-weight="700" fill="#1d4ed8">f_in (Signal)</text>
+          <text x="494" y="100" font-size="7" font-weight="700" fill="#b45309" text-anchor="middle">HD₂</text>
+          <text x="550" y="90" font-size="7" font-weight="700" fill="#b45309" text-anchor="middle">HD₃</text>
+          <text x="630" y="126" font-size="7" fill="#64748b" text-anchor="middle">Noise Floor</text>
+          <g font-size="7.1" fill="#475569" text-anchor="middle">
+            <text x="382" y="160">0</text><text x="531" y="160">f_s / 4</text><text x="680" y="160">f_s / 2 (Nyquist)</text>
+          </g>
+          <text x="531" y="172" font-size="7.5" font-weight="700" fill="#334155" text-anchor="middle">Frequency f [MHz]</text>
+        </svg>
+        <div class="fig-cap">
+          <span class="zh">图 3：静态线性度 DNL/INL（左，[LSB] vs [V]）与动态 FFT 频谱 SFDR/SNDR（右，[dBFS] vs [MHz]）</span>
+          <span class="en">Fig. 3: Static DNL/INL transfer curve (left, [LSB] vs. [V]) and dynamic FFT spectrum (right, [dBFS] vs. [MHz])</span>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <div class="formula-eq">
+          ENOB = <span class="frac"><span class="num">SNDR &minus; 1.76</span><span class="den">6.02</span></span> &nbsp;[bits]
+          &nbsp;&nbsp;|&nbsp;&nbsp;
+          FoM<sub>W</sub> = <span class="frac"><span class="num">P<sub>tot</sub></span><span class="den">f<sub>s</sub> &middot; 2<sup>ENOB</sup></span></span> &nbsp;[fJ/conv-step]
+          &nbsp;&nbsp;|&nbsp;&nbsp;
+          FoM<sub>S</sub> = SNDR + 10 log<sub>10</sub><span class="frac"><span class="num">f<sub>s</sub>/2</span><span class="den">P<sub>tot</sub></span></span> &nbsp;[dB]
+        </div>
+        <div class="formula-vars">
+          <span class="zh"><strong>变量说明：</strong><b>SNDR</b> [dB]：信纳比（信号功率 / [总噪声+谐波失真功率]）；<b>ENOB</b> [bits]：有效位数；<b>P<sub>tot</sub></b> [W]：ADC 总功耗；<b>f<sub>s</sub></b> [Hz]：采样率；<b>FoM<sub>W</sub></b>（Walden 优值，越小越好，先进 SAR 可达 1~10 fJ/step，偏重中低精度能效）；<b>FoM<sub>S</sub></b>（Schreier 优值，越大越好，先进 SAR 可达 170~180+ dB，偏重高精度热噪声极限）。</span>
+          <span class="en"><strong>Variables:</strong> <b>SNDR</b> [dB]: Signal-to-Noise-and-Distortion Ratio; <b>ENOB</b> [bits]: Effective Number of Bits; <b>P<sub>tot</sub></b> [W]: total ADC power; <b>f<sub>s</sub></b> [Hz]: sampling rate; <b>FoM<sub>W</sub></b> [fJ/conv-step]: Walden FoM (lower is better); <b>FoM<sub>S</sub></b> [dB]: Schreier FoM (higher is better, thermal-noise-limited metric).</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== SECTION 4: NOISE BUDGET & APERTURE JITTER ==================== -->
+    <article class="section-card" id="sar-noise">
+      <h2>
+        <span class="zh">四、 SAR ADC 四大噪声预算与时钟孔径抖动上限</span>
+        <span class="en">4. Four-Source Noise Budget &amp; Clock Aperture Jitter Limit</span>
+      </h2>
+      <div class="formula-box">
+        <div class="formula-eq">
+          v<sub>n,tot</sub><sup>2</sup> = <span class="frac"><span class="num">&Delta;<sup>2</sup></span><span class="den">12</span></span> + <span class="frac"><span class="num">2 k<sub>B</sub>T</span><span class="den">C<sub>tot</sub></span></span> + v<sub>n,cmp</sub><sup>2</sup> + <span class="frac"><span class="num">V<sub>FS</sub><sup>2</sup></span><span class="den">8</span></span>(2&pi; f<sub>in</sub> t<sub>j,rms</sub>)<sup>2</sup> &nbsp;[V<sup>2</sup>]
+          &nbsp;&nbsp;&rArr;&nbsp;&nbsp;
+          SNR<sub>tot</sub> = 10 log<sub>10</sub><span class="frac"><span class="num">V<sub>FS</sub><sup>2</sup> / 8</span><span class="den">v<sub>n,tot</sub><sup>2</sup></span></span> &nbsp;[dB]
+        </div>
+        <div class="formula-vars">
+          <span class="zh"><strong>四项噪声物理含义：</strong>① <b>&Delta;<sup>2</sup>/12</b>（量化噪声，&Delta; = V<sub>FS</sub>/2<sup>N</sup> [V] 为 1 LSB）；② <b>2k<sub>B</sub>T/C<sub>tot</sub></b>（全差分采样热噪声，k<sub>B</sub>T &approx; 4.14&times;10<sup>&minus;21</sup> J，C<sub>tot</sub> [F] 为单端总电容，分辨率每增 1 bit 电容需翻 4 倍！）；③ <b>v<sub>n,cmp</sub><sup>2</sup></b>（StrongARM 比较器输入参考噪声方差 [V<sup>2</sup>]）；④ <b>时钟孔径抖动噪声</b>（随输入频率 f<sub>in</sub> [Hz] 与采样时钟抖动 t<sub>j,rms</sub> [s] 平方增长，高速高精 ADC 必须配极低抖动 PLL 时钟！）。</span>
+          <span class="en"><strong>Four Noise Terms [V<sup>2</sup>]:</strong> (1) <b>&Delta;<sup>2</sup>/12</b> quantization noise (&Delta; = V<sub>FS</sub>/2<sup>N</sup> [V]); (2) <b>2k<sub>B</sub>T/C<sub>tot</sub></b> differential sampling thermal noise (4&times; larger C<sub>tot</sub> per extra thermal-limited bit); (3) <b>v<sub>n,cmp</sub><sup>2</sup></b> dynamic comparator input-referred noise; (4) <b>aperture jitter noise</b> scaling with (f<sub>in</sub> &middot; t<sub>j,rms</sub>)<sup>2</sup> — directly linking SAR ADC ENOB to PLL clock jitter!</span>
+        </div>
+      </div>
+    </article>
+
+    <!-- ==================== SECTION 5: INTERACTIVE SAR ADC CALCULATOR ==================== -->
+    <article class="section-card" id="sar-calc">
+      <h2>
+        <span class="zh">五、 交互式 SAR ADC 噪声预算、ENOB 与 FoM 计算器</span>
+        <span class="en">5. Interactive SAR ADC Noise Budget, ENOB &amp; FoM Calculator</span>
+      </h2>
+      <p class="intro-p">
+        <span class="zh">输入分辨率、参考电压、采样率、输入频率、采样电容、比较器噪声、时钟抖动与功耗，实时分解四大噪声功率占比，自动诊断限制 ENOB 的首要瓶颈：</span>
+        <span class="en">Enter resolution, reference voltage, sampling rate, input frequency, sampling capacitance, comparator noise, clock jitter, and power to break down noise contributions and identify the dominant ENOB bottleneck:</span>
+      </p>
+
+      <div class="dc-inputs" style="margin-bottom:14px;">
+        <div class="dc-field"><label>Resolution N [bits]</label><input id="sar-bits" type="number" step="1" min="6" max="18" value="12"></div>
+        <div class="dc-field"><label>Reference V<sub>ref</sub> [V] (V<sub>FS</sub>=2V<sub>ref</sub>)</label><input id="sar-vref" type="number" step="0.1" value="1.2"></div>
+        <div class="dc-field"><label>Sampling Rate f<sub>s</sub> [MS/s]</label><input id="sar-fs" type="number" step="5" value="50"></div>
+        <div class="dc-field"><label>Input Freq f<sub>in</sub> [MHz]</label><input id="sar-fin" type="number" step="2" value="20"></div>
+        <div class="dc-field"><label>Total Cap C<sub>tot</sub> [pF] (SE)</label><input id="sar-ctot" type="number" step="0.2" value="2.0"></div>
+        <div class="dc-field"><label>Comp Noise σ<sub>cmp</sub> [μVrms]</label><input id="sar-vcmp" type="number" step="10" value="150"></div>
+        <div class="dc-field"><label>Clock Jitter t<sub>j,rms</sub> [fs]</label><input id="sar-tj" type="number" step="20" value="200"></div>
+        <div class="dc-field"><label>Unit Cap Mismatch σ<sub>u</sub> [%]</label><input id="sar-mis" type="number" step="0.02" value="0.10"></div>
+        <div class="dc-field"><label>Total Power P<sub>tot</sub> [mW]</label><input id="sar-pwr" type="number" step="0.2" value="1.5"></div>
+      </div>
+
+      <div class="calc-results" style="grid-template-columns: repeat(4, minmax(0, 1fr));">
+        <div class="kpi">
+          <div class="kpi-label"><span class="zh">有效位数 ENOB</span><span class="en">Effective Bits (ENOB)</span></div>
+          <div class="kpi-value" id="sar-enob">11.24 bits</div>
+          <div class="kpi-sub" id="sar-snr">SNR = 69.4 dB</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="zh">1 LSB 与总噪声</span><span class="en">1 LSB &amp; Total Noise</span></div>
+          <div class="kpi-value" id="sar-lsb">585.9 μV</div>
+          <div class="kpi-sub" id="sar-vntot">Total V_n = 286 μVrms</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="zh">Walden / Schreier FoM</span><span class="en">Walden / Schreier FoM</span></div>
+          <div class="kpi-value" id="sar-fomw">12.4 fJ/step</div>
+          <div class="kpi-sub" id="sar-foms">FoM_S = 171.6 dB</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="zh">失配 INL 与瓶颈</span><span class="en">Mismatch σ_INL</span></div>
+          <div class="kpi-value" id="sar-inl">0.03 LSB</div>
+          <div class="kpi-sub" id="sar-dom">Dominant: Quantization</div>
+        </div>
+      </div>
+
+      <div class="loss-bar" aria-label="Noise power breakdown">
+        <span id="nbar-q" style="background:#2563eb;width:40%;"></span>
+        <span id="nbar-ktc" style="background:#0f766e;width:20%;"></span>
+        <span id="nbar-cmp" style="background:#d97706;width:25%;"></span>
+        <span id="nbar-jit" style="background:#dc2626;width:15%;"></span>
+      </div>
+      <div id="noise-legend" style="font-size:12px;color:#475569;"></div>
+      <div id="sar-warn" class="dc-warn"></div>
+    </article>
+
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© 2026 zhongbo1127 · Analog &amp; Mixed-Signal IC Design Blog</span>
+      <span>
+        <a href="index.html">Blog Home</a> ·
+        <a href="pll-jitter.html">PLL &amp; Jitter</a> ·
+        <a href="dcdc.html">DC/DC Converter</a> ·
+        <a href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">LED48 Project</a> ·
+        <a href="pdfs/SAR_ADC_Architecture_Noise_and_Design_Analysis.pdf" target="_blank">SAR ADC PDF</a>
+      </span>
+    </div>
+  </footer>
+
+</body>
+</html>

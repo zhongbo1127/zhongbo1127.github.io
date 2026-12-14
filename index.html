@@ -39,6 +39,7 @@
     }
     .tag-pll { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .tag-dcdc { background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }
+    .tag-sar { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
     .tag-led { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
     .article-card h3 {
       font-size: 18px;
@@ -63,7 +64,7 @@
     }
     .pdf-list {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
       margin-top: 12px;
     }
@@ -83,6 +84,7 @@
         <a href="#articles"><span class="zh">技术专题</span><span class="en">Articles</span></a>
         <a href="pll-jitter.html"><span class="zh">PLL &amp; Jitter</span><span class="en">PLL &amp; Jitter</span></a>
         <a href="dcdc.html"><span class="zh">DC/DC 开关电源</span><span class="en">DC/DC</span></a>
+        <a href="sar-adc.html"><span class="zh">SAR ADC</span><span class="en">SAR ADC</span></a>
         <a href="#pdfs"><span class="zh">PDF 下载库</span><span class="en">PDF Library</span></a>
         <a class="nav-pill" href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">LED48 ↗</a>
         <div class="lang-switch" role="group" aria-label="Language switcher">
@@ -114,6 +116,10 @@
           <span class="zh">阅读 DC/DC 开关电源专题 →</span>
           <span class="en">Read DC/DC Converter →</span>
         </a>
+        <a class="btn" href="sar-adc.html">
+          <span class="zh">阅读 SAR ADC 专题 →</span>
+          <span class="en">Read SAR ADC →</span>
+        </a>
         <a class="btn" href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">
           <span class="zh">探索 LED48 芯片项目 ↗</span>
           <span class="en">Explore LED48 Die ↗</span>
@@ -124,7 +130,7 @@
 
   <main class="container">
     <section id="articles" style="margin-bottom: 28px;">
-      <div class="grid-3">
+      <div class="grid-2">
         <!-- Article 1: PLL & Jitter -->
         <a class="article-card" href="pll-jitter.html">
           <div>
@@ -163,7 +169,26 @@
           </div>
         </a>
 
-        <!-- Project 3: LED48 -->
+        <!-- Article 3: SAR ADC -->
+        <a class="article-card" href="sar-adc.html">
+          <div>
+            <span class="article-tag tag-sar">DATA CONVERTERS · 03</span>
+            <h3>
+              <span class="zh">SAR ADC 核心架构、CDAC 能耗、噪声预算与 FoM</span>
+              <span class="en">SAR ADC: Architecture, CDAC Switching, Noise &amp; FoM</span>
+            </h3>
+            <p>
+              <span class="zh">拆解二分搜索时序、电荷再分配 CDAC 与 Vcm-Based 节能开关、异步冗余纠错、DNL/INL/ENOB/FoM 与四大噪声预算（含时钟孔径抖动），内置交互式计算器。</span>
+              <span class="en">Binary search, charge-redistribution CDAC &amp; Vcm-Based switching (-88% energy), async redundancy, DNL/INL/SNDR/FoM, four-source noise budget &amp; interactive calculator.</span>
+            </p>
+          </div>
+          <div class="article-meta">
+            <span>6 SVGs · Noise &amp; FoM Calc</span>
+            <span>Open →</span>
+          </div>
+        </a>
+
+        <!-- Project 4: LED48 -->
         <a class="article-card" href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">
           <div>
             <span class="article-tag tag-led">SILICON PROJECT · 180nm BCD</span>
@@ -204,7 +229,12 @@
         <div class="card amber">
           <div class="card-title"><span class="zh">时钟 Jitter 分类与二分频专题</span><span class="en">Clock Jitter &amp; Div-by-2 (3 Pages)</span></div>
           <p><span class="zh">RJ/DJ 分解树、时域测量波形与二分频抖动规律。</span><span class="en">RJ/DJ tree, clock waveform metrics &amp; divide-by-2 analysis.</span></p>
-          <a class="btn" style="margin-top:10px;padding:6px 12px;font-size:12.5px;" href="pdfs/Jitter_Classification.pdf" target="_blank">下载 PDF ↗</a>
+          <a class="btn" style="margin-top:10px;padding:6px 12px;font-size:12.5px;" href="pdfs/Jitter_Classification.pdf" target="_blank">Download PDF ↗</a>
+        </div>
+        <div class="card blue" style="border-top-color:#7c3aed;background:#f5f3ff;">
+          <div class="card-title"><span class="zh">SAR ADC 架构、噪声与 FoM 深度分析</span><span class="en">SAR ADC Architecture &amp; Noise (5 Pages)</span></div>
+          <p><span class="zh">6 张矢量图、CDAC 能耗对比、异步冗余与 12-bit 50MS/s 算例。</span><span class="en">6 SVGs, CDAC switching energy, async redundancy &amp; 12-bit worked example.</span></p>
+          <a class="btn" style="margin-top:10px;padding:6px 12px;font-size:12.5px;" href="pdfs/SAR_ADC_Architecture_Noise_and_Design_Analysis.pdf" target="_blank">Download PDF ↗</a>
         </div>
       </div>
     </section>
@@ -216,6 +246,7 @@
       <span>
         <a href="pll-jitter.html">PLL &amp; Jitter</a> ·
         <a href="dcdc.html">DC/DC Converter</a> ·
+        <a href="sar-adc.html">SAR ADC</a> ·
         <a href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">LED48 Project</a> ·
         <a href="https://github.com/zhongbo1127/zhongbo1127.github.io" target="_blank" rel="noopener">GitHub</a>
       </span>

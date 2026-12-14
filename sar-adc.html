@@ -254,10 +254,10 @@
         </div>
 
         <div class="diagram-box" style="background:#ffffff;">
-          <img src="assets/sar_14b/schematic-Bootstrapped_SH.svg" alt="Classic Abo/Dessouky Bootstrapped S&H Switch Schematic" style="width:100%;height:auto;">
+          <img src="assets/sar_14b/schematic-Lib_Bootstrapped_SH_Abo.svg" alt="Classic Abo/Dessouky Bootstrapped S&H Switch Schematic" style="width:100%;height:auto;">
           <div class="fig-cap">
-            <span class="zh">图 2c：经典 Abo &amp; Gray / Dessouky 自举采样开关电路（Analog Canvas 晶体管级原理图，M<sub>SW</sub> = 40&mu;/180n，C<sub>B</sub> = 2 pF）</span>
-            <span class="en">Fig. 2c: Classic Abo &amp; Gray / Dessouky Bootstrapped S&amp;H circuit (Analog Canvas schematic, M<sub>SW</sub> = 40&mu;/180n, C<sub>B</sub> = 2 pF)</span>
+            <span class="zh">图 2c：经典 Abo &amp; Gray / Dessouky 自举采样开关（社区库 <code>qgr99hg8hb</code> · 含 M<sub>aux</sub> Cascode 栅氧保护管与 N-well 衬底自举）</span>
+            <span class="en">Fig. 2c: Classic Abo &amp; Gray / Dessouky Bootstrapped S&amp;H circuit (Community Lib <code>qgr99hg8hb</code> · w/ M<sub>aux</sub> cascode protection &amp; N-well bulk tie)</span>
           </div>
         </div>
       </div>
@@ -625,26 +625,35 @@
 
       <div class="grid-2">
         <div class="diagram-box" style="background:#ffffff;">
-          <img src="assets/sar_14b/schematic-Bootstrapped_SH.svg" alt="Bootstrapped Track and Hold Schematic" style="width:100%;height:auto;">
+          <img src="assets/sar_14b/schematic-Lib_Bootstrapped_SH_Abo.svg" alt="Bootstrapped Track and Hold Schematic (Community Library)" style="width:100%;height:auto;">
           <div class="fig-cap">
-            <span class="zh">图 4b：自举采样开关（Bootstrapped S&amp;H，M<sub>SW</sub> = 40&mu;/180n，C<sub>B</sub> = 2 pF）</span>
-            <span class="en">Fig. 4b: Transistor-level Bootstrapped S&amp;H Switch (M<sub>SW</sub> = 40&mu;/180n, C<sub>B</sub> = 2 pF)</span>
+            <span class="zh">图 4b：自举采样开关（社区库 <code>qgr99hg8hb</code> · Zengchun Chen：完整 Abo/Dessouky 结构，含 M<sub>aux</sub> 保护管与衬底自举）</span>
+            <span class="en">Fig. 4b: Transistor-level Bootstrapped S&amp;H Switch (Community Lib <code>qgr99hg8hb</code> · Zengchun Chen, full Abo/Dessouky w/ M<sub>aux</sub>)</span>
           </div>
         </div>
         <div class="diagram-box" style="background:#ffffff;">
-          <img src="assets/sar_14b/schematic-StrongARM_Comparator.svg" alt="StrongARM Dynamic Comparator Schematic" style="width:100%;height:auto;">
+          <img src="assets/sar_14b/schematic-Lib_StrongARM_v2.svg" alt="StrongARM v2 Dynamic Comparator Schematic (Community Library)" style="width:100%;height:auto;">
           <div class="fig-cap">
-            <span class="zh">图 4c：StrongARM 动态锁存比较器（输入对 24&mu;/180n，低噪声对称锁存）</span>
-            <span class="en">Fig. 4c: Transistor-level StrongARM Dynamic Comparator (M1/M2 = 24&mu;/180n)</span>
+            <span class="zh">图 4c：StrongARM v2 动态锁存比较器（社区库 <code>spkz8m4xe9</code> · Zhishuai Zhang：对称交叉耦合锁存 + 4 颗预充 PMOS）</span>
+            <span class="en">Fig. 4c: StrongARM v2 Dynamic Comparator (Community Lib <code>spkz8m4xe9</code> · Zhishuai Zhang, cross-coupled latch + 4 precharge PMOS)</span>
           </div>
         </div>
       </div>
 
-      <div class="diagram-box" style="background:#ffffff;">
-        <img src="assets/sar_14b/schematic-CDAC_14b_Redundant.svg" alt="14-bit Split-Cap Redundant CDAC Schematic" style="width:100%;max-width:780px;height:auto;">
-        <div class="fig-cap">
-          <span class="zh">图 4d：14-bit Split-Cap 桥接电容阵列（含 C<sub>RED1</sub>=16C<sub>u</sub>、C<sub>RED2</sub>=8C<sub>u</sub> 冗余位与 CMOS 底极板开关驱动）</span>
-          <span class="en">Fig. 4d: 14-bit Split-Cap Redundant CDAC (C<sub>RED1</sub>=128fF, C<sub>RED2</sub>=64fF, C<sub>BRG</sub>=8.08fF) with CMOS drivers</span>
+      <div class="grid-2">
+        <div class="diagram-box" style="background:#ffffff;">
+          <img src="assets/sar_14b/schematic-Lib_Diff_CDAC_CMOS.svg" alt="Differential Binary CDAC with CMOS Switches (Community Library)" style="width:100%;height:auto;">
+          <div class="fig-cap">
+            <span class="zh">图 4d：全差分 CDAC 电容阵列与 CMOS 底极板开关驱动（社区库 <code>yvx5ag5p47</code> · Zengchun Chen）</span>
+            <span class="en">Fig. 4d: Fully Differential CDAC Array with CMOS Bottom-Plate Switches (Community Lib <code>yvx5ag5p47</code> · Zengchun Chen)</span>
+          </div>
+        </div>
+        <div class="diagram-box" style="background:#ffffff;">
+          <img src="assets/sar_14b/schematic-Lib_SAR_Logic_Slice.svg" alt="Dynamic SAR Logic DAC Control Bit-Slice (Community Library)" style="width:100%;height:auto;">
+          <div class="fig-cap">
+            <span class="zh">图 4e：动态 SAR 逐位控制与 DACP/DACN 锁存单元（社区库 <code>4jypchy5pr</code> · Magic Li）</span>
+            <span class="en">Fig. 4e: Dynamic SAR Logic &amp; DACP/DACN Control Bit-Slice (Community Lib <code>4jypchy5pr</code> · Magic Li)</span>
+          </div>
         </div>
       </div>
 

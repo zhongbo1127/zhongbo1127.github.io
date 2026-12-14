@@ -18,6 +18,7 @@
 .ldo a{color:#175caa}.ldo figure{margin:0;overflow:auto}.ldo svg{min-width:580px}
 @page{size:A4;margin:15mm}
 @media print{.topbar,.hero-actions,footer,input{display:none!important}.section-card{box-shadow:none;border:none;padding:0;margin:14px 0}.ldo svg{min-width:0;max-height:65mm}figure,tr,h2,h3,.formula-box{break-inside:avoid}h2,h3{break-after:avoid}body,.ldo p,.ldo td{font-size:10pt}.hero{padding:0}.hero h1{font-size:21pt}.container{width:100%}.ldo .table-wrap{overflow:visible}table{min-width:0!important}}
+@media print{#schematics .card{break-inside:avoid}#schematics .btn{display:none}#schematics img{max-height:54mm;object-fit:contain}}
 </style></head>
 <body class="lang-en">
 
@@ -30,7 +31,7 @@
       <nav class="nav-links" aria-label="Primary">
         <a href="index.html"><span class="zh">← 首页</span><span class="en">← Home</span></a>
         <a href="#types"><span class="zh">架构</span><span class="en">Architectures</span></a>
-<a href="#loop"><span class="zh">稳定性</span><span class="en">Stability</span></a>
+<a href="#schematics"><span class="zh">电路图</span><span class="en">Schematics</span></a><a href="#loop"><span class="zh">稳定性</span><span class="en">Stability</span></a>
 <a href="#lab"><span class="zh">计算器</span><span class="en">Calculator</span></a>
 <a href="#trends"><span class="zh">前沿</span><span class="en">Research</span></a><div class="lang-switch" role="group" aria-label="Language switcher">
           <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
@@ -50,11 +51,7 @@
 <main class="container ldo">
 <article class="section-card" id="types"><h2><span class="zh">01　从功率器件到控制架构</span><span class="en">01　From pass devices to control architectures</span></h2>
 <p><span class="zh">早期低压差设计用 PNP 把压差降到饱和压降附近，但基极电流会消耗电池电量。CMOS 把主要驱动负担转移到栅电荷。随后，陶瓷电容普及推动片内补偿，片上供电又带来了无外接电容、数字和混合控制。选型要分三个维度：功率器件、储能位置、控制方式。</span><span class="en">Early PNP designs approached the saturation voltage at dropout but consumed base current. CMOS shifted the drive cost toward gate charge. Ceramic capacitors encouraged internal compensation, while integrated rails motivated capacitorless, digital and hybrid control. Choose the pass device, energy storage and controller independently.</span></p>
-<figure><svg viewBox="0 0 780 208" role="img" aria-label="PMOS feedback loop: feedback on positive EA terminal, reference on negative terminal">
-<rect width="780" height="208" fill="#f3f8ff" rx="12"/>
-<g stroke="#235a94" stroke-width="2.4" fill="none"><path d="M90 74H162L162 34L278 91L162 148V74M90 110H162M278 91H375M388 56V126M401 63V118M401 68H444V26M401 114H444V144H745M745 144V162M730 162H760M730 170H760M745 170V191M731 191H759M690 144V186H111V110"/>
-<circle cx="381" cy="91" r="6" fill="white"/><rect x="305" y="168" width="112" height="35" rx="5" fill="white"/></g>
-<g text-anchor="middle"><text x="52" y="79">VREF</text><text x="52" y="115">VFB</text><text x="177" y="79">−</text><text x="177" y="115">+</text><text x="214" y="96">EA</text><text x="318" y="79">VG</text><text x="444" y="20">VIN</text><text x="466" y="96">PMOS</text><text x="361" y="191">β = R₂/(R₁+R₂)</text><text x="700" y="132">VOUT</text><text x="648" y="171">COUT</text></g></svg></figure><p><span class="zh">以图中的 PMOS 为例，负载突增使 VFB 下跌，EA 拉低 VG，VSG 增大，功率管向输出补充电流。调节区内 VOUT ≈ VREF/β。栅极已拉到底时，继续降低 VIN 会使环路失去调节余量。</span><span class="en">For the PMOS shown, a load increase pulls VFB down. The amplifier lowers VG, increasing VSG and sourcing more current. In regulation VOUT ≈ VREF/β. Once the gate reaches its lower limit, further loss of input headroom compromises regulation.</span></p>
+<a class="btn" href="#schematics"><span class="zh">查看六种电路并下载 Analog Canvas 工程 →</span><span class="en">View six circuits and download Analog Canvas projects →</span></a><p><span class="zh">以图 1 的 PMOS 为例，负载突增使 VFB 下跌，EA 拉低 VG，VSG 增大，功率管向输出补充电流。调节区内 VOUT ≈ VREF/β。栅极已拉到底时，继续降低 VIN 会使环路失去调节余量。</span><span class="en">For the PMOS in Fig. 1, a load increase pulls VFB down. The amplifier lowers VG, increasing VSG and sourcing more current. In regulation VOUT ≈ VREF/β. Once the gate reaches its lower limit, further loss of input headroom compromises regulation.</span></p>
 <div class="table-wrap"><table><tr><th><span class="zh">架构</span><span class="en">Architecture</span></th><th><span class="zh">为什么采用</span><span class="en">Strength</span></th><th><span class="zh">主要代价与稳定性检查</span><span class="en">Trade-off and stability check</span></th></tr>
 <tr><td>PNP</td><td><span class="zh">低压差，适合双极工艺</span><span class="en">Low dropout in bipolar processes</span></td><td><span class="zh">基极电流约为 IOUT/βF。部分传统器件依赖规定的 ESR 窗口。</span><span class="en">Base current ≈ IOUT/βF. Some legacy loops require an ESR window.</span></td></tr>
 <tr><td>PMOS</td><td><span class="zh">无需升压栅驱动，适合低静态电流</span><span class="en">No boosted gate rail, attractive at low IQ</span></td><td><span class="zh">加宽可降低导通电阻，也会增加栅电荷。检查驱动极点及轻载输出极点。</span><span class="en">Width reduces on-resistance but raises gate charge. Check the gate pole and light-load output pole.</span></td></tr>
@@ -62,6 +59,51 @@
 <tr><td>FVF</td><td><span class="zh">翻转电压跟随器用局部快环调节功率管</span><span class="en">A flipped voltage follower drives the pass device through a fast local loop</span></td><td><span class="zh">外环校正直流误差。分开检查内外环，再检查二者耦合。</span><span class="en">An outer loop corrects DC error. Test each return ratio and their interaction.</span></td></tr>
 <tr><td>DLDO</td><td><span class="zh">比较器和并联开关阵列适合低压数字电源域</span><span class="en">Comparator and switch banks suit low-voltage digital domains</span></td><td><span class="zh">采样延迟、单元电流与死区决定极限环及纹波。</span><span class="en">Sampling latency, unit current and deadband set limit cycles and ripple.</span></td></tr>
 <tr><td>Hybrid</td><td><span class="zh">数字粗调扩展电流，模拟细调抑制残差</span><span class="en">Digital coarse current plus analog fine correction</span></td><td><span class="zh">验证交接时细调范围是否覆盖一个粗码及失配，并检查来回切换。</span><span class="en">Fine range must bridge coarse steps plus mismatch. Check chatter at handoff.</span></td></tr></table></div></article>
+<article class="section-card" id="schematics">
+<h2><span class="zh">六种 LDO 电路图 · Analog Canvas</span><span class="en">Six LDO schematics · Analog Canvas</span></h2>
+<p><span class="zh">蓝色标出控制路径，绿色标出输出反馈。下载工程后在 Analog Canvas 打开，可编辑绘图层的线条、形状和文字。图中省略偏置细节和保护电路，工程不含仿真网表。</span><span class="en">Blue highlights control paths and green marks output sensing. Open each project in Analog Canvas to edit drafting-layer lines, shapes and labels. These teaching diagrams omit bias details and protection circuits and contain no simulation netlist.</span></p>
+<div class="grid-2"><div class="card">
+<h3>1 · <span class="zh">PMOS · 高侧共源级</span><span class="en">PMOS · Common-source stage</span></h3>
+<a href="assets/ldo/pmos.svg" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="assets/ldo/pmos.svg" alt="PMOS · Common-source stage"></a>
+<p><span class="zh">负载上升时，VFB 下降，EA 拉低 VG，PMOS 增流。检查驱动电阻与大栅电容形成的极点，再扫 CL 和 ESR。</span><span class="en">A falling VFB lowers VG and increases PMOS current. Locate the gate pole set by driver resistance and gate capacitance, then sweep CL and ESR.</span></p>
+<a class="btn" href="assets/ldo/pmos.svg" download>SVG ↓</a>
+<a class="btn" href="assets/ldo/pmos.icproj.json" download><span class="zh">可编辑工程</span><span class="en">Editable project</span> ↓</a>
+</div>
+<div class="card">
+<h3>2 · <span class="zh">NMOS · 辅助栅驱动</span><span class="en">NMOS · Boosted gate drive</span></h3>
+<a href="assets/ldo/nmos.svg" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="assets/ldo/nmos.svg" alt="NMOS · Boosted gate drive"></a>
+<p><span class="zh">源极输出随栅压同向变化，注意 EA 输入极性与上图相反。VBIAS 必须给驱动器留出摆幅，验证时把辅助电源的纹波也注入。</span><span class="en">The source follows the gate, reversing the EA input polarity relative to the PMOS example. Check driver swing at minimum VBIAS and inject ripple on the bias rail too.</span></p>
+<a class="btn" href="assets/ldo/nmos.svg" download>SVG ↓</a>
+<a class="btn" href="assets/ldo/nmos.icproj.json" download><span class="zh">可编辑工程</span><span class="en">Editable project</span> ↓</a>
+</div>
+<div class="card">
+<h3>3 · <span class="zh">FVF · 局部快环</span><span class="en">FVF · Local feedback</span></h3>
+<a href="assets/ldo/fvf.svg" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="assets/ldo/fvf.svg" alt="FVF · Local feedback"></a>
+<p><span class="zh">固定 VSET 时，VOUT 下跌使 MS 的源栅压减小。偏置电流下拉 VG，MP 增流。图示快环的静态输出约为 VSET + |VSG,MS|，精度还取决于偏置和温度。</span><span class="en">At fixed VSET, a drop in VOUT reduces the source-to-gate voltage of MS. The bias sink pulls VG down and MP supplies more current. VOUT ≈ VSET + |VSG,MS|, so bias and temperature affect accuracy.</span></p>
+<a class="btn" href="assets/ldo/fvf.svg" download>SVG ↓</a>
+<a class="btn" href="assets/ldo/fvf.icproj.json" download><span class="zh">可编辑工程</span><span class="en">Editable project</span> ↓</a>
+</div>
+<div class="card">
+<h3>4 · <span class="zh">无外接电容 · 缓冲与米勒补偿</span><span class="en">Capless · Buffer and Miller compensation</span></h3>
+<a href="assets/ldo/capless.svg" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="assets/ldo/capless.svg" alt="Capless · Buffer and Miller compensation"></a>
+<p><span class="zh">Cc 跨接 EA 输出与 VOUT，缓冲器驱动大栅极。Cpar 包含布线和负载寄生。扫轻载与最大 Cpar，并检查前馈零点和缓冲器附加极点。</span><span class="en">Cc connects the EA output to VOUT. The buffer drives the pass gate. Sweep wiring and load capacitance at light load and inspect the feedforward zero and buffer pole.</span></p>
+<a class="btn" href="assets/ldo/capless.svg" download>SVG ↓</a>
+<a class="btn" href="assets/ldo/capless.icproj.json" download><span class="zh">可编辑工程</span><span class="en">Editable project</span> ↓</a>
+</div>
+<div class="card">
+<h3>5 · <span class="zh">数字 LDO · 分段功率阵列</span><span class="en">Digital LDO · Segmented pass bank</span></h3>
+<a href="assets/ldo/digital.svg" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="assets/ldo/digital.svg" alt="Digital LDO · Segmented pass bank"></a>
+<p><span class="zh">比较器直接检测输出。控制器在时钟沿更新导通单元数。一个单元多供 ΔI、持续一个周期 T 时，电容电压变化约为 ΔI·T/CL。观察稳态码跳变与纹波。</span><span class="en">A clocked controller updates the enabled PMOS count. One excess unit supplying ΔI for one period T moves the capacitor voltage by about ΔI·T/CL. Inspect code toggling and ripple.</span></p>
+<a class="btn" href="assets/ldo/digital.svg" download>SVG ↓</a>
+<a class="btn" href="assets/ldo/digital.icproj.json" download><span class="zh">可编辑工程</span><span class="en">Editable project</span> ↓</a>
+</div>
+<div class="card">
+<h3>6 · <span class="zh">混合 LDO · 粗调与细调</span><span class="en">Hybrid LDO · Coarse and fine regulation</span></h3>
+<a href="assets/ldo/hybrid.svg" target="_blank" rel="noopener"><img style="width:100%;height:auto" src="assets/ldo/hybrid.svg" alt="Hybrid LDO · Coarse and fine regulation"></a>
+<p><span class="zh">并联的 Mfine 由 EA 连续驱动，数字阵列承担大部分负载。跨过粗码边界时检查 Mfine 的电流余量、两条路径的响应先后及重复切码。</span><span class="en">The EA continuously controls Mfine while the array supplies bulk current. At each code boundary check fine-current reserve, path timing and repeated code transitions.</span></p>
+<a class="btn" href="assets/ldo/hybrid.svg" download>SVG ↓</a>
+<a class="btn" href="assets/ldo/hybrid.icproj.json" download><span class="zh">可编辑工程</span><span class="en">Editable project</span> ↓</a>
+</div></div></article>
 <article class="section-card" id="loop"><h2><span class="zh">02　ESR 变小，为什么相位裕度会下降？</span><span class="en">02　Why can less ESR reduce phase margin?</span></h2>
 <p><span class="zh">取 PMOS 共源功率级，先断开全局反馈看输出。令 R 为功率管输出电阻、反馈分压支路和负载增量电阻的并联值。输出电容串联 ESR 后，输出阻抗有一个极点和一个零点。</span><span class="en">For a common-source PMOS stage with global feedback opened, let R combine pass-device output resistance, divider resistance and incremental load resistance in parallel. The series ESR of the output capacitor introduces a zero alongside the output pole.</span></p>
 <div class="formula-box"><div class="formula-eq">Zout(s) = R(1 + s·ESR·C) / [1 + s(R + ESR)C]</div></div>

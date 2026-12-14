@@ -258,6 +258,93 @@
           <span class="en">Large MSB capacitors settle slowly at high speed. Adding <b>redundant bit cycles (sub-radix-2 weights)</b> lets later cycles digitally correct early incomplete DAC settling or reference droop errors without losing accuracy.</span></p>
         </div>
       </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:22px 0 18px;">
+
+      <h3 id="sar-split" style="font-size:1.08rem;color:#0f172a;margin:0 0 10px;">
+        <span class="zh">2.1 Split-Capacitor（分段电容阵）应该在哪一位拆分？</span>
+        <span class="en">2.1 Where Should You Split a Split-Capacitor (Bridge) CDAC?</span>
+      </h3>
+      <p class="intro-p">
+        <span class="zh">对 N = M + L 位分段电容阵（高 M 位 MSB 段 + 桥接电容 C<sub>B</sub> + 低 L 位 LSB 段），拆分点绝不是随意对半分，而是由 <strong>kT/C 采样噪声下限</strong>、<strong>桥接节点寄生电容 C<sub>p,LSB</sub> 引起的非线性</strong> 以及 <strong>总电容面积与建立速度</strong> 三者共同决定。对 14-bit / 50 MS/s SAR ADC，工程上最推荐 <b>8-MSB + 6-LSB</b>（在 Bit 6 与 Bit 5 之间拆分），其次为 <b>7-MSB + 7-LSB</b>。</span>
+        <span class="en">For an N = M + L split-capacitor CDAC (M-bit MSB bank + bridge capacitor C<sub>B</sub> + L-bit LSB bank), the split location is governed by three competing constraints: <strong>kT/C sampling noise</strong>, <strong>bridge-node parasitic attenuation C<sub>p,LSB</sub></strong>, and <strong>total area / settling speed</strong>. For a 14-bit / 50 MS/s SAR ADC, <b>8-MSB + 6-LSB</b> (split between Bit 6 and Bit 5) is the engineering sweet spot, followed by <b>7-MSB + 7-LSB</b>.</span>
+      </p>
+
+      <div class="formula-box">
+        <div class="formula-eq">
+          C<sub>samp</sub> &approx; 2<sup>M</sup> C<sub>u</sub> + (C<sub>B</sub> &parallel; 2<sup>L</sup> C<sub>u</sub>) &approx; 2<sup>M</sup> C<sub>u</sub> &nbsp;[F]
+          &nbsp;&nbsp;|&nbsp;&nbsp;
+          C<sub>B</sub> = <span class="frac"><span class="num">2<sup>L</sup></span><span class="den">2<sup>L</sup> &minus; 1</span></span> C<sub>u</sub> &nbsp;[F]
+          &nbsp;&nbsp;|&nbsp;&nbsp;
+          &varepsilon;<sub>LSB</sub> &approx; &minus;<span class="frac"><span class="num">C<sub>p,LSB</sub></span><span class="den">2<sup>L</sup> C<sub>u</sub> + C<sub>p,LSB</sub></span></span> &nbsp;[V/V]
+        </div>
+        <div class="formula-vars">
+          <span class="zh"><strong>核心物理结论：</strong>① <b>C<sub>samp</sub> [F]</b>（单端有效采样电容）几乎完全由 MSB 段 2<sup>M</sup>C<sub>u</sub> 决定，LSB 段经 C<sub>B</sub> 串联仅贡献 &approx; 1 C<sub>u</sub>，因此 kT/C 噪声下限会逼迫 M 不能太小；② <b>C<sub>p,LSB</sub> [F]</b> 为桥接电容右侧浮空 LSB 节点的对地寄生电容，它导致整个 LSB 段产生增益衰减误差 <b>&varepsilon;<sub>LSB</sub></b>。若 M 太小，衰减落在高权重位引起严重 DNL 丢码；若 L 太小，2<sup>L</sup>C<sub>u</sub> 过小无法稀释 C<sub>p,LSB</sub>（通常取 L &isin; [5, 7]）。</span>
+          <span class="en"><strong>Key Physical Constraints:</strong> (1) <b>C<sub>samp</sub> [F]</b> (single-ended effective sampling capacitance) is set almost entirely by the MSB bank 2<sup>M</sup>C<sub>u</sub> — the LSB bank contributes only &approx; 1 C<sub>u</sub> through C<sub>B</sub>, so kT/C noise sets a hard lower bound on M. (2) <b>C<sub>p,LSB</sub> [F]</b> (parasitic capacitance to ground on the floating LSB top plate) attenuates the entire LSB bank by <b>&varepsilon;<sub>LSB</sub></b>: too small M places this jump at a high-weight bit (large DNL), while too small L fails to dilute C<sub>p,LSB</sub> (typically L &isin; [5, 7]).</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="zh">14-bit 拆分方案 (M+L)</span><span class="en">14-bit Split (M+L)</span></th>
+              <th><span class="zh">拆分位置</span><span class="en">Split Boundary</span></th>
+              <th><span class="zh">MSB 采样电容 (C<sub>u</sub>=8 fF)</span><span class="en">MSB C<sub>samp</sub> (C<sub>u</sub>=8 fF)</span></th>
+              <th><span class="zh">LSB 总电容</span><span class="en">LSB Bank Cap</span></th>
+              <th><span class="zh">总电容倍数</span><span class="en">Total Cap</span></th>
+              <th><span class="zh">工程权衡与适用场景</span><span class="en">Trade-off &amp; Best Use Case</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-bold">6 + 8</td>
+              <td>Bit 8 / Bit 7</td>
+              <td class="col-math">0.51 pF</td>
+              <td class="col-math">2.05 pF</td>
+              <td class="col-math">320 C<sub>u</sub></td>
+              <td><span class="zh">MSB 采样电容偏小（14-bit kT/C 噪声吃紧），且桥接误差落在 Bit 7（权重 128 LSB）</span><span class="en">MSB C<sub>samp</sub> too small for 14-bit kT/C unless C<sub>u</sub> increases; bridge jump at 128-LSB weight</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold">7 + 7</td>
+              <td>Bit 7 / Bit 6</td>
+              <td class="col-math">1.02 pF</td>
+              <td class="col-math">1.02 pF</td>
+              <td class="col-math" style="color:#0f766e;font-weight:700;">256 C<sub>u</sub> (Min)</td>
+              <td><span class="zh">总面积最小；若工艺 C<sub>u</sub> = 16 fF 则 C<sub>samp</sub> = 2.05 pF 非常理想，带校准时极为常用</span><span class="en">Minimum total area; ideal if C<sub>u</sub> = 16 fF (C<sub>samp</sub> = 2.05 pF) with digital calibration</span></td>
+            </tr>
+            <tr style="background:#f0fdfa;">
+              <td class="col-bold" style="color:#0f766e;">8 + 6 ★</td>
+              <td style="font-weight:700;">Bit 6 / Bit 5</td>
+              <td class="col-math" style="color:#0f766e;font-weight:700;">2.05 pF</td>
+              <td class="col-math">0.51 pF</td>
+              <td class="col-math">320 C<sub>u</sub></td>
+              <td><span class="zh"><strong>14-bit 黄金配比</strong>：C<sub>u</sub>=8 fF 时刚好满足 kT/C 噪声，桥接误差压到低 6 位（Bit 5 仅 32 LSB），冗余位 + PN-LMS 轻松吸收</span><span class="en"><strong>14-bit sweet spot</strong>: hits 2 pF kT/C target at C<sub>u</sub>=8 fF, pushes bridge error down to 32-LSB weight (easily absorbed by DEC + PN-LMS)</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold">9 + 5</td>
+              <td>Bit 5 / Bit 4</td>
+              <td class="col-math">4.10 pF</td>
+              <td class="col-math">0.26 pF</td>
+              <td class="col-math">544 C<sub>u</sub></td>
+              <td><span class="zh">热噪声极低（适合 15–16 bit），但 50 MS/s 下 4 pF 对自举开关和参考源驱动压力显著增大</span><span class="en">Ultra-low thermal noise (15–16 bit), but 4 pF stresses S&amp;H switch and V<sub>ref</sub> driver at 50 MS/s</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2">
+        <div class="card blue">
+          <div class="card-title"><span class="zh">流片实战技巧 ①：用整数 1 C<sub>u</sub> 替代分数桥接电容</span><span class="en">Tape-Out Tip 1: Integer 1 C<sub>u</sub> Bridge Capacitor</span></div>
+          <p><span class="zh">理论桥接电容 C<sub>B</sub> = [2<sup>L</sup>/(2<sup>L</sup>&minus;1)] C<sub>u</sub>（如 6-LSB 时为 1.0159 C<sub>u</sub>）在版图上难以与单位电容匹配。工业界常直接放标准整数 <b>C<sub>B</sub> = 1 C<sub>u</sub></b>，同时去掉 LSB 末尾的虚拟电容 C<sub>dummy</sub>（使 LSB 总电容为 (2<sup>L</sup>&minus;1)C<sub>u</sub>），实现 100% 单位电容阵列，微小增益缩放由冗余位与数字校准一并吸收。</span>
+          <span class="en">Fractional bridge caps like C<sub>B</sub> = (64/63)C<sub>u</sub> match poorly in layout. Standard practice uses an exact integer <b>C<sub>B</sub> = 1 C<sub>u</sub></b> while omitting the LSB termination dummy cap C<sub>dummy</sub> (leaving (2<sup>L</sup>&minus;1)C<sub>u</sub> in the LSB bank) for 100% unit-cap matching, absorbing the tiny gain factor in calibration.</span></p>
+        </div>
+        <div class="card teal">
+          <div class="card-title"><span class="zh">流片实战技巧 ②：高 3–4 位采用温度计码（Thermometer）</span><span class="en">Tape-Out Tip 2: Segmented Thermometer MSBs</span></div>
+          <p><span class="zh">在 8+6 分段基础上，将最高 3 位（B13..B11）拆成 7 个等大的温度计单位电容，既能将最大翻转 DNL 误差降低 &radic;2 倍以上、减小参考源瞬态电流尖峰，又能大幅提升版图共质心（Common-Centroid）对称性。</span>
+          <span class="en">Splitting the top 3 MSBs (B13..B11) into 7 equal thermometer-coded elements reduces peak transition DNL and V<sub>ref</sub> transient current spikes while enabling clean common-centroid layout symmetry.</span></p>
+        </div>
+      </div>
     </article>
 
     <!-- ==================== SECTION 3: STATIC & DYNAMIC METRICS ==================== -->

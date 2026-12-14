@@ -9,6 +9,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <style>
+    .pn-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 14px; }
+    .pn-field label { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 3px; }
+    .pn-field input, .pn-field select { padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: "JetBrains Mono", monospace; font-size: 13px; color: #0f172a; background: #fff; }
+    .pn-field input:focus, .pn-field select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 2px #dbeafe; }
+    .pn-btn { padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; color: #1e293b; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .pn-btn:hover { background: #e2e8f0; }
+    .pn-btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .pn-btn-primary:hover { background: #1d4ed8; }
+    .pn-btn-del { padding: 3px 8px; border: 1px solid #fecaca; border-radius: 5px; background: #fef2f2; color: #dc2626; font-weight: 700; cursor: pointer; }
+    .pn-btn-del:hover { background: #fee2e2; }
+    .pn-table input, .pn-table select { width: 100%; max-width: 120px; padding: 4px 7px; border: 1px solid #cbd5e1; border-radius: 5px; font-family: "JetBrains Mono", monospace; font-size: 12.5px; }
+    .pn-warn { display: none; margin-top: 8px; padding: 8px 12px; border-radius: 6px; background: #fef2f2; border-left: 4px solid #dc2626; color: #991b1b; font-size: 12.5px; }
+  </style>
   <script defer src="app.js"></script>
 </head>
 <body class="lang-en">
@@ -865,6 +879,88 @@
             <div class="kpi-value" id="out-ui">1.78 mUI</div>
             <div class="kpi-sub">t_j,rms · f_out</div>
           </div>
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:24px 0 18px;">
+
+      <h3 id="pn-jitter-calc" style="font-size:1.08rem;color:#0f172a;margin:0 0 8px;">
+        <span class="zh">6.1 自定义相噪点 &rarr; RMS Jitter 精确积分计算器（支持任意增删频偏点）</span>
+        <span class="en">6.1 Custom Phase Noise Points &rarr; RMS Jitter Integrator (Add / Edit / Remove Points)</span>
+      </h3>
+      <p class="intro-p">
+        <span class="zh">输入输出时钟频率 f<sub>out</sub> 与任意组实测/仿真单边带相噪点（频偏 f<sub>offset</sub> 与 L(f) [dBc/Hz]），采用仪表级<strong>分段对数幂律精确积分</strong>（Keysight / IEEE 标准算法）自动计算积分相噪、RMS 相位误差、RMS 绝对抖动 [fs/ps] 以及各频段的抖动功率贡献占比：</span>
+        <span class="en">Enter your output clock frequency f<sub>out</sub> and any number of SSB phase-noise points (f<sub>offset</sub>, L(f) [dBc/Hz]). Uses exact <strong>piecewise log-log power-law integration</strong> (Keysight / IEEE standard) to compute RMS phase jitter [fs/ps], integrated phase error, per-segment power contribution, and a live phase-noise plot:</span>
+      </p>
+
+      <div class="pn-bar">
+        <div class="pn-field">
+          <label><span class="zh">输出时钟频率 f<sub>out</sub></span><span class="en">Output Clock Freq f<sub>out</sub></span></label>
+          <div style="display:flex;gap:6px;">
+            <input id="pn-fout" type="number" step="any" min="0.001" value="2.4" style="width:110px;">
+            <select id="pn-fout-unit">
+              <option value="1e9" selected>GHz</option>
+              <option value="1e6">MHz</option>
+              <option value="1e3">kHz</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="pn-btn pn-btn-primary" id="pn-add-btn">
+          <span class="zh">+ 增加频偏点</span><span class="en">+ Add Point</span>
+        </button>
+        <button type="button" class="pn-btn" id="pn-sort-btn">
+          <span class="zh">按频率排序</span><span class="en">Sort by Freq</span>
+        </button>
+        <button type="button" class="pn-btn" data-pn-preset="pll24">2.4 GHz PLL</button>
+        <button type="button" class="pn-btn" data-pn-preset="serdes156">156.25 MHz SerDes</button>
+        <button type="button" class="pn-btn" data-pn-preset="xo100">100 MHz XO</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="pn-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th><span class="zh">频偏 f<sub>offset</sub></span><span class="en">Offset Freq f<sub>offset</sub></span></th>
+              <th><span class="zh">单位</span><span class="en">Unit</span></th>
+              <th><span class="zh">单边带相噪 L(f) [dBc/Hz]</span><span class="en">SSB Phase Noise [dBc/Hz]</span></th>
+              <th><span class="zh">本段功率贡献 [%]</span><span class="en">Seg. Power [%]</span></th>
+              <th><span class="zh">操作</span><span class="en">Remove</span></th>
+            </tr>
+          </thead>
+          <tbody id="pn-tbody"></tbody>
+        </table>
+      </div>
+      <div id="pn-warn" class="pn-warn"></div>
+
+      <div class="calc-results" style="grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 14px;">
+        <div class="kpi">
+          <div class="kpi-label"><span class="zh">输出 RMS 抖动 t<sub>j,rms</sub></span><span class="en">RMS Phase Jitter</span></div>
+          <div class="kpi-value" id="pn-out-tj">—</div>
+          <div class="kpi-sub" id="pn-out-band">[f₁, f₂]</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="zh">积分相位误差 &sigma;<sub>&phi;</sub></span><span class="en">RMS Phase Error</span></div>
+          <div class="kpi-value" id="pn-out-phi">—</div>
+          <div class="kpi-sub" id="pn-out-deg">— deg</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="zh">积分单边带相噪</span><span class="en">Integrated SSB Noise</span></div>
+          <div class="kpi-value" id="pn-out-dbc">—</div>
+          <div class="kpi-sub">10 log₁₀(∫ L(f) df)</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label"><span class="zh">归一化 UI 抖动</span><span class="en">Normalized UI Jitter</span></div>
+          <div class="kpi-value" id="pn-out-ui">—</div>
+          <div class="kpi-sub">t_j,rms · f_out</div>
+        </div>
+      </div>
+
+      <div class="diagram-box" style="background:#ffffff;margin-top:14px;">
+        <svg id="pn-svg" viewBox="0 0 700 210" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif"></svg>
+        <div class="fig-cap">
+          <span class="zh">实时输入相噪曲线 L(f) [dBc/Hz] 与积分面积（横轴：频偏 f<sub>offset</sub> [Hz] 对数坐标；纵轴：单边带相噪 [dBc/Hz]）</span>
+          <span class="en">Live SSB Phase Noise Curve L(f) [dBc/Hz] &amp; Integrated Area (X-axis: Offset Freq [Hz] log scale; Y-axis: Phase Noise [dBc/Hz])</span>
         </div>
       </div>
     </article>

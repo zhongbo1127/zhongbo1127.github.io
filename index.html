@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>zhongbo1127 · 模拟与混合信号 IC 设计技术博客 · Analog &amp; Mixed-Signal IC Blog</title>
-  <meta name="description" content="Personal Analog & Mixed-Signal IC Design Technical Blog by zhongbo1127: PLL Loop Stability, Clock Jitter, DC/DC Buck/Boost Converters (PWM/PFM & State-Space), and 180 nm BCD LED48 Project.">
+  <meta name="description" content="Personal Analog & Mixed-Signal IC Design Technical Blog by zhongbo1127: PLL Loop Stability, Clock Jitter, DC/DC Buck/Boost Converters (PWM/PFM & State-Space), LDO Stability & Transient Design, and 180 nm BCD LED48 Project.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -85,6 +85,7 @@
         <a href="pll-jitter.html"><span class="zh">PLL &amp; Jitter</span><span class="en">PLL &amp; Jitter</span></a>
         <a href="dcdc.html"><span class="zh">DC/DC 开关电源</span><span class="en">DC/DC</span></a>
         <a href="sar-adc.html"><span class="zh">SAR ADC</span><span class="en">SAR ADC</span></a>
+        <a href="ldo.html">LDO</a>
         <a href="#pdfs"><span class="zh">PDF 下载库</span><span class="en">PDF Library</span></a>
         <a class="nav-pill" href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">LED48 ↗</a>
         <div class="lang-switch" role="group" aria-label="Language switcher">
@@ -120,6 +121,7 @@
           <span class="zh">阅读 SAR ADC 专题 →</span>
           <span class="en">Read SAR ADC →</span>
         </a>
+        <a class="btn" href="ldo.html"><span class="zh">阅读 LDO 专题 →</span><span class="en">Read LDO →</span></a>
         <a class="btn" href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">
           <span class="zh">探索 LED48 芯片项目 ↗</span>
           <span class="en">Explore LED48 Die ↗</span>
@@ -188,7 +190,17 @@
           </div>
         </a>
 
-        <!-- Project 4: LED48 -->
+        <!-- Article 4: LDO -->
+        <a class="article-card" href="ldo.html">
+          <div>
+            <span class="article-tag tag-dcdc">POWER MANAGEMENT · 04</span>
+            <h3><span class="zh">LDO 架构、环路稳定性与瞬态设计</span><span class="en">LDO Architectures, Loop Stability &amp; Transient Design</span></h3>
+            <p><span class="zh">比较 PMOS、NMOS、FVF、数字与混合 LDO。调节负载、输出电容和 ESR，观察波特图与相位裕度，了解 2025–2026 年的片上稳压研究。</span><span class="en">Compare PMOS, NMOS, FVF, digital and hybrid regulators. Explore ESR and load sensitivity on a live Bode plot, with 2025–2026 research examples.</span></p>
+          </div>
+          <div class="article-meta"><span>Bode Plot · Phase Margin Calc</span><span>Open →</span></div>
+        </a>
+
+        <!-- Project 5: LED48 -->
         <a class="article-card" href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">
           <div>
             <span class="article-tag tag-led">SILICON PROJECT · 180nm BCD</span>
@@ -216,6 +228,11 @@
         <span class="en">Downloadable A4 Technical PDF Library</span>
       </h2>
       <div class="pdf-list">
+        <div class="card blue">
+          <div class="card-title"><span class="zh">LDO 架构与稳定性</span><span class="en">LDO Architectures &amp; Stability</span></div>
+          <p><span class="zh">选择语言和环路参数后，可用浏览器另存 A4 PDF。</span><span class="en">Choose a language and loop settings, then print to A4 PDF.</span></p>
+          <a class="btn" href="ldo.html#top"><span class="zh">打开打印版 →</span><span class="en">Open printable article →</span></a>
+        </div>
         <div class="card blue">
           <div class="card-title"><span class="zh">PLL 环路稳定性与 Jitter 深度分析</span><span class="en">PLL Stability &amp; Jitter (4 Pages)</span></div>
           <p><span class="zh">CP-PLL 传函、波特图、五大模块 NTF 与 2.4 GHz 算例。</span><span class="en">CP-PLL TF, Bode plots, 5-source NTF &amp; 2.4 GHz example.</span></p>
@@ -247,6 +264,7 @@
         <a href="pll-jitter.html">PLL &amp; Jitter</a> ·
         <a href="dcdc.html">DC/DC Converter</a> ·
         <a href="sar-adc.html">SAR ADC</a> ·
+        <a href="ldo.html">LDO</a> ·
         <a href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">LED48 Project</a> ·
         <a href="https://github.com/zhongbo1127/zhongbo1127.github.io" target="_blank" rel="noopener">GitHub</a>
       </span>

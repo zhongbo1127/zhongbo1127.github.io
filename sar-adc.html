@@ -200,6 +200,115 @@
           <span class="en">Fig. 2: 4-bit SAR ADC binary-search waveform converging to V<sub>in</sub> = 0.65 V<sub>ref</sub> (X-axis: Time [ns], Y-axis: Voltage [V])</span>
         </div>
       </div>
+
+      <hr style="border:none;border-top:1px solid #e2e8f0;margin:22px 0 18px;">
+
+      <h3 id="sar-bootstrap" style="font-size:1.08rem;color:#0f172a;margin:0 0 10px;">
+        <span class="zh">1.1 自举采样开关（Bootstrapped S&amp;H）的设计精髓与对 ADC 性能的决定性影响</span>
+        <span class="en">1.1 Bootstrapped S&amp;H Switch: Design Essence, Impact on ADC Performance &amp; Classic Circuit</span>
+      </h3>
+      <p class="intro-p">
+        <span class="zh">在高速高精度（&ge;12-bit、数十 MS/s）SAR ADC 中，前端采样开关往往是决定高频 <strong>SFDR / HD<sub>3</sub> 与 ENOB</strong> 的第一道生死关。普通 NMOS 开关的导通电阻 R<sub>on</sub> 随输入电压 V<sub>in</sub> 剧烈变化且高电平关断；CMOS 传输门在低电源电压下中点电阻仍严重凸起。<strong>自举开关（Bootstrapped Switch，经典 Abo &amp; Gray / Dessouky 结构）</strong> 的精髓在于：Hold 阶段将自举电容 C<sub>B</sub> 预充至 V<sub>DD</sub>，Track 阶段将其浮空串联到 V<sub>in</sub> 与采样管栅极 V<sub>G</sub> 之间，强制维持 <b>V<sub>GS</sub> = V<sub>G</sub> &minus; V<sub>in</sub> &approx; V<sub>DD</sub> 恒定</b>！</span>
+        <span class="en">In high-speed, high-resolution (&ge;12-bit) SAR ADCs, the front-end sampling switch is frequently the primary bottleneck for high-frequency <strong>SFDR, HD<sub>3</sub>, and ENOB</strong>. A plain NMOS switch suffers strongly input-dependent R<sub>on</sub>(V<sub>in</sub>), and a CMOS transmission gate still exhibits a large mid-rail resistance hump at low V<sub>DD</sub>. The essence of the <strong>Bootstrapped Switch (Abo &amp; Gray / Dessouky)</strong> is precharging a bootstrap capacitor C<sub>B</sub> to V<sub>DD</sub> during Hold and floating it between V<sub>in</sub> and the switch gate V<sub>G</sub> during Track, keeping <b>V<sub>GS</sub> = V<sub>G</sub> &minus; V<sub>in</sub> &approx; V<sub>DD</sub> constant</b> across the full input swing.</span>
+      </p>
+
+      <!-- Figure 2b: R_on vs V_in comparison + Classic Bootstrapped Circuit -->
+      <div class="grid-2">
+        <div class="diagram-box" style="background:#ffffff;">
+          <svg viewBox="0 0 360 220" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
+            <text x="188" y="16" font-size="9" font-weight="700" fill="#1e3a8a" text-anchor="middle">Switch On-Resistance R_on vs. V_in (V_DD = 1.8 V)</text>
+            <rect x="52" y="26" width="290" height="148" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+            <!-- Horizontal grid: 1000(30), 750(66), 500(102), 250(138), 0(174) -->
+            <g stroke="#e2e8f0" stroke-width="0.8">
+              <line x1="52" y1="66" x2="342" y2="66"/><line x1="52" y1="102" x2="342" y2="102"/><line x1="52" y1="138" x2="342" y2="138"/>
+            </g>
+            <g font-size="7.5" fill="#475569" text-anchor="end">
+              <text x="47" y="33">1000</text><text x="47" y="69">750</text><text x="47" y="105">500</text>
+              <text x="47" y="141">250</text><text x="47" y="176">0</text>
+            </g>
+            <text x="15" y="100" font-size="8.2" font-weight="700" fill="#1e3a8a" text-anchor="middle" transform="rotate(-90 15 100)">On-Resistance R_on [Ω]</text>
+
+            <!-- X axis ticks: 0V(52), 0.45V(124.5), 0.9V(197), 1.35V(269.5), 1.8V(342) -->
+            <g font-size="7.5" fill="#475569" text-anchor="middle">
+              <text x="52" y="186">0.0</text><text x="125" y="186">0.45</text><text x="197" y="186">0.90</text>
+              <text x="270" y="186">1.35</text><text x="342" y="186">1.8</text>
+            </g>
+            <text x="197" y="201" font-size="8.2" font-weight="700" fill="#334155" text-anchor="middle">Input Voltage V_in [V]</text>
+
+            <!-- Curve 1: Plain NMOS (blows up near V_DD - V_th ~ 1.3V) -->
+            <path d="M 52 162 Q 160 156, 215 128 T 256 28" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,3"/>
+            <text x="242" y="42" font-size="7.4" font-weight="700" fill="#dc2626" text-anchor="end">Plain NMOS (cuts off)</text>
+
+            <!-- Curve 2: CMOS Transmission Gate (mid-rail hump) -->
+            <path d="M 52 160 Q 125 148, 197 104 Q 270 146, 342 154" fill="none" stroke="#d97706" stroke-width="2"/>
+            <text x="197" y="96" font-size="7.4" font-weight="700" fill="#b45309" text-anchor="middle">CMOS TG (mid-rail hump → HD₃)</text>
+
+            <!-- Curve 3: Bootstrapped Switch (flat ~45 Ω across full rail) -->
+            <path d="M 52 166 Q 197 164, 342 163" fill="none" stroke="#0f766e" stroke-width="2.6"/>
+            <text x="220" y="157" font-size="7.6" font-weight="700" fill="#0f766e" text-anchor="middle">Bootstrapped S&amp;H (~45 Ω flat!)</text>
+          </svg>
+          <div class="fig-cap">
+            <span class="zh">图 2b：三种采样开关导通电阻对比（横轴：V<sub>in</sub> [V]；纵轴：R<sub>on</sub> [&Omega;]）——自举开关在全摆幅内几乎平坦</span>
+            <span class="en">Fig. 2b: Switch R<sub>on</sub> [&Omega;] vs. V<sub>in</sub> [V] — Bootstrapped switch stays nearly flat across the full rail</span>
+          </div>
+        </div>
+
+        <div class="diagram-box" style="background:#ffffff;">
+          <img src="assets/sar_14b/schematic-Bootstrapped_SH.svg" alt="Classic Abo/Dessouky Bootstrapped S&H Switch Schematic" style="width:100%;height:auto;">
+          <div class="fig-cap">
+            <span class="zh">图 2c：经典 Abo &amp; Gray / Dessouky 自举采样开关电路（Analog Canvas 晶体管级原理图，M<sub>SW</sub> = 40&mu;/180n，C<sub>B</sub> = 2 pF）</span>
+            <span class="en">Fig. 2c: Classic Abo &amp; Gray / Dessouky Bootstrapped S&amp;H circuit (Analog Canvas schematic, M<sub>SW</sub> = 40&mu;/180n, C<sub>B</sub> = 2 pF)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <div class="formula-eq">
+          V<sub>G,track</sub> = V<sub>in</sub> + <span class="frac"><span class="num">C<sub>B</sub></span><span class="den">C<sub>B</sub> + C<sub>p,G</sub></span></span> V<sub>DD</sub> &nbsp;[V]
+          &nbsp;&nbsp;|&nbsp;&nbsp;
+          R<sub>on</sub> = <span class="frac"><span class="num">1</span><span class="den">&mu;<sub>n</sub> C<sub>ox</sub> (W/L) (V<sub>GS</sub> &minus; V<sub>th</sub>)</span></span> &nbsp;[&Omega;]
+          &nbsp;&nbsp;|&nbsp;&nbsp;
+          &tau; = R<sub>on</sub> C<sub>samp</sub> &le; <span class="frac"><span class="num">T<sub>track</sub></span><span class="den">(N + 1) ln 2</span></span> &nbsp;[s]
+        </div>
+        <div class="formula-vars">
+          <span class="zh"><strong>变量说明：</strong><b>C<sub>B</sub></b> [F]：自举电容（工程上取 C<sub>B</sub> &ge; 10 C<sub>p,G</sub>，使栅极衰减 &lt; 10%）；<b>C<sub>p,G</sub></b> [F]：采样管栅极总寄生电容；<b>V<sub>th</sub></b> [V]：采样管阈值电压（受衬偏效应影响仍有微弱随 V<sub>in</sub> 变化，可用 Deep N-Well 隔离消除）；<b>T<sub>track</sub></b> [s]：采样跟踪时间（50 MS/s 下 6 ns、14-bit 需 &tau; &le; 0.58 ns，C<sub>samp</sub> = 2 pF 时要求 R<sub>on</sub> &lt; 280 &Omega;，实际常做到 30–60 &Omega; 以压低 HD<sub>3</sub>）。</span>
+          <span class="en"><strong>Variables:</strong> <b>C<sub>B</sub></b> [F]: bootstrap capacitance (size C<sub>B</sub> &ge; 10 C<sub>p,G</sub> for &lt;10% charge-sharing drop); <b>C<sub>p,G</sub></b> [F]: parasitic capacitance on the gate node; <b>V<sub>th</sub></b> [V]: threshold voltage (weak body-effect V<sub>in</sub>-dependence can be eliminated with Deep N-Well); <b>T<sub>track</sub></b> [s]: tracking window (for 14-bit at 50 MS/s, T<sub>track</sub>=6 ns &amp; C<sub>samp</sub>=2 pF require &tau; &le; 0.58 ns; R<sub>on</sub> is typically sized to 30–60 &Omega; for high-frequency HD<sub>3</sub> margin).</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><span class="zh">Bootstrapped 关键非理想效应</span><span class="en">Bootstrap Non-Ideality / Metric</span></th>
+              <th><span class="zh">对 ADC 整体性能的影响</span><span class="en">Impact on Overall ADC Performance</span></th>
+              <th><span class="zh">设计精髓与优化措施</span><span class="en">Design Essence &amp; Mitigation</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="col-bold"><span class="zh">R<sub>on</sub>(V<sub>in</sub>) 非线性变化</span><span class="en">Signal-Dependent R<sub>on</sub>(V<sub>in</sub>)</span></td>
+              <td><span class="zh">直接劣化高频 <b>HD<sub>3</sub> 与 SFDR</b>（&prop; f<sub>in</sub>&middot;C<sub>samp</sub>&middot;&Delta;R<sub>on</sub>），是奈奎斯特频点 ENOB 跌落的首要元凶</span><span class="en">Directly degrades high-frequency <b>HD<sub>3</sub> &amp; SFDR</b> (&prop; f<sub>in</sub>&middot;C<sub>samp</sub>&middot;&Delta;R<sub>on</sub>); primary cause of Nyquist ENOB roll-off</span></td>
+              <td><span class="zh">保证 C<sub>B</sub> &ge; 10 C<sub>p,G</sub>；必要时采用 <b>Deep N-Well</b> 将采样管衬底在 Track 期间也接到 V<sub>in</sub>，彻底消除体效应 &Delta;V<sub>th</sub>(V<sub>in</sub>)</span><span class="en">Keep C<sub>B</sub> &ge; 10 C<sub>p,G</sub>; tie M<sub>SW</sub> bulk to V<sub>in</sub> via <b>Deep N-Well</b> to cancel body-effect &Delta;V<sub>th</sub>(V<sub>in</sub>)</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">沟道电荷注入与时钟馈通</span><span class="en">Charge Injection &amp; Feedthrough</span></td>
+              <td><span class="zh">Q<sub>ch</sub> = &minus;WLC<sub>ox</sub>(V<sub>GS</sub>&minus;V<sub>th</sub>) 若随 V<sub>in</sub> 变化会引入增益误差与失真</span><span class="en">Signal-dependent Q<sub>ch</sub> causes gain error and harmonic distortion</span></td>
+              <td><span class="zh">自举维持 V<sub>GS</sub> 恒定后 Q<sub>ch</sub> 变为近似恒定共模失调（被全差分抵消）；同时 M<sub>SW</sub> 不可过宽，避免 C<sub>gd</sub>/C<sub>db</sub> 非线性结电容反噬</span><span class="en">Constant V<sub>GS</sub> turns Q<sub>ch</sub> into common-mode offset (canceled differentially); avoid oversizing M<sub>SW</sub> to limit nonlinear C<sub>gd</sub>/C<sub>db</sub></span></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">关断斜率与孔径失真</span><span class="en">Turn-Off Slope &amp; Aperture Skew</span></td>
+              <td><span class="zh">V<sub>G</sub> 下降沿过缓时，信号斜率调制实际关断时刻，恶化高频 <b>SNDR / 有效抖动</b></span><span class="en">Slow V<sub>G</sub> falling edge causes signal-dependent sampling instant, degrading high-f<sub>in</sub> <b>SNDR</b></span></td>
+              <td><span class="zh">加粗下拉放电管尺寸、保持陡峭的采样时钟边沿，并严格匹配差分 P/N 两路时钟树延迟</span><span class="en">Size pull-down discharge FETs aggressively, keep sharp CLK edges, and match differential P/N clock routing</span></td>
+            </tr>
+            <tr>
+              <td class="col-bold"><span class="zh">栅氧过压可靠性 (2V<sub>DD</sub> 应力)</span><span class="en">Gate-Oxide Overstress (2V<sub>DD</sub>)</span></td>
+              <td><span class="zh">当 V<sub>in</sub> = V<sub>DD</sub> 时 V<sub>G</sub> &approx; 2V<sub>DD</sub>，若直接接普通下拉管会击穿薄栅氧导致芯片失效</span><span class="en">At V<sub>in</sub> = V<sub>DD</sub>, V<sub>G</sub> &approx; 2V<sub>DD</sub> — naive pull-down switches suffer thin-oxide breakdown</span></td>
+              <td><span class="zh"><strong>Abo/Dessouky 电路最大精髓</strong>：在 V<sub>G</sub> 下拉路径串联常开栅极接 V<sub>DD</sub> 的 <b>Cascode 保护管</b>，确保全电路任意两端口压差（V<sub>GS</sub>/V<sub>GD</sub>/V<sub>DS</sub>）在任何相位均 &le; V<sub>DD</sub></span><span class="en"><strong>Hallmark of Abo/Dessouky</strong>: a V<sub>DD</sub>-biased <b>cascode protection FET</b> in the pull-down path guarantees |V<sub>GS</sub>|, |V<sub>GD</sub>|, |V<sub>DS</sub>| &le; V<sub>DD</sub> across every device in all phases</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </article>
 
     <!-- ==================== SECTION 2: CDAC SWITCHING ENERGY ==================== -->

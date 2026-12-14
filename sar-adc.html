@@ -60,12 +60,12 @@
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="pdfs/SAR_ADC_Architecture_Noise_and_Design_Analysis.pdf" target="_blank">
-          <span class="zh">下载 SAR ADC 深度分析 PDF (5页·6图) ↗</span>
-          <span class="en">Download SAR ADC Analysis PDF (5p·6 Figs) ↗</span>
+          <span class="zh">下载 SAR ADC 深度分析 PDF (7页·含 Analog Canvas 电路图) ↗</span>
+          <span class="en">Download SAR ADC Analysis PDF (7p · w/ Analog Canvas Schematics) ↗</span>
         </a>
-        <a class="btn" href="#sar-calc">
-          <span class="zh">打开 SAR ADC 噪声与 FOM 计算器 ↓</span>
-          <span class="en">Open SAR ADC Noise &amp; FoM Calculator ↓</span>
+        <a class="btn" href="#sar-schematics">
+          <span class="zh">查看 14-bit 50MS/s Analog Canvas 完整电路 ↓</span>
+          <span class="en">View 14-bit 50MS/s Analog Canvas Schematics ↓</span>
         </a>
         <a class="btn" href="index.html">
           <span class="zh">返回模拟 IC 博客首页 ←</span>
@@ -406,6 +406,64 @@
       </div>
       <div id="noise-legend" style="font-size:12px;color:#475569;"></div>
       <div id="sar-warn" class="dc-warn"></div>
+    </article>
+
+    <!-- ==================== SECTION 6: ANALOG CANVAS 14-BIT 50MS/S SCHEMATICS ==================== -->
+    <article class="section-card" id="sar-schematics">
+      <h2>
+        <span class="zh">六、 14-bit / 50 MS/s 完整分层电路设计（Analog Canvas 导出 · 含数字校正与数字校准）</span>
+        <span class="en">6. Complete 14-bit / 50 MS/s Hierarchical Schematics (Analog Canvas · w/ DEC &amp; Digital Calibration)</span>
+      </h2>
+      <p class="intro-p">
+        <span class="zh">以下全部原理图由 <strong>Analog Canvas</strong>（Razavi 教科书符号库）分层绘制并直接导出为矢量 SVG：采用 <b>50 MS/s（T<sub>s</sub> = 20 ns = 6 ns 采样 + 16 &times; 0.85 ns 异步逐位判决）</b>、<b>14-bit + 2-bit 冗余（Sub-Radix-2 数字校正 DEC）</b>、以及 <b>PN-LMS 背景数字位权重校准（修正 Split-Cap 桥接寄生电容与 MSB 失配至 &lt; 0.2 LSB INL）</b>。你也可以直接下载 <a href="assets/sar_14b/project.icproj.json" download><code>project.icproj.json</code></a> 并在 Analog Canvas 编辑器中打开修改。</span>
+        <span class="en">All schematics below were authored hierarchically in <strong>Analog Canvas</strong> (Razavi symbol standard) and exported directly as vector SVGs: <b>50 MS/s (T<sub>s</sub> = 20 ns = 6 ns track + 16 &times; 0.85 ns async cycles)</b>, <b>14-bit + 2-bit redundancy (Digital Error Correction)</b>, and <b>PN-LMS background digital bit-weight calibration</b> (correcting Split-Cap bridge parasitics &amp; MSB mismatch to &lt; 0.2 LSB INL). Download <a href="assets/sar_14b/project.icproj.json" download><code>project.icproj.json</code></a> to open directly in Analog Canvas.</span>
+      </p>
+
+      <div class="diagram-box" style="background:#ffffff;">
+        <img src="assets/sar_14b/schematic.svg" alt="14-bit 50MS/s SAR ADC Top-Level Hierarchical Schematic" style="width:100%;max-width:960px;height:auto;">
+        <div class="fig-cap">
+          <span class="zh">图 4a：14-bit 50 MS/s 差分异步 SAR ADC 顶层分层原理图（Analog Canvas 导出：双路自举 S&amp;H &rarr; Split-Cap 冗余 CDAC &rarr; StrongARM 比较器 &rarr; 异步 SAR 逻辑 &rarr; 数字校正与校准引擎）</span>
+          <span class="en">Fig. 4a: Top-level hierarchical schematic of the 14-bit 50 MS/s SAR ADC exported from Analog Canvas</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="diagram-box" style="background:#ffffff;">
+          <img src="assets/sar_14b/schematic-Bootstrapped_SH.svg" alt="Bootstrapped Track and Hold Schematic" style="width:100%;height:auto;">
+          <div class="fig-cap">
+            <span class="zh">图 4b：自举采样开关（Bootstrapped S&amp;H，M<sub>SW</sub> = 40&mu;/180n，C<sub>B</sub> = 2 pF）</span>
+            <span class="en">Fig. 4b: Transistor-level Bootstrapped S&amp;H Switch (M<sub>SW</sub> = 40&mu;/180n, C<sub>B</sub> = 2 pF)</span>
+          </div>
+        </div>
+        <div class="diagram-box" style="background:#ffffff;">
+          <img src="assets/sar_14b/schematic-StrongARM_Comparator.svg" alt="StrongARM Dynamic Comparator Schematic" style="width:100%;height:auto;">
+          <div class="fig-cap">
+            <span class="zh">图 4c：StrongARM 动态锁存比较器（输入对 24&mu;/180n，低噪声对称锁存）</span>
+            <span class="en">Fig. 4c: Transistor-level StrongARM Dynamic Comparator (M1/M2 = 24&mu;/180n)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="diagram-box" style="background:#ffffff;">
+        <img src="assets/sar_14b/schematic-CDAC_14b_Redundant.svg" alt="14-bit Split-Cap Redundant CDAC Schematic" style="width:100%;max-width:780px;height:auto;">
+        <div class="fig-cap">
+          <span class="zh">图 4d：14-bit Split-Cap 桥接电容阵列（含 C<sub>RED1</sub>=16C<sub>u</sub>、C<sub>RED2</sub>=8C<sub>u</sub> 冗余位与 CMOS 底极板开关驱动）</span>
+          <span class="en">Fig. 4d: 14-bit Split-Cap Redundant CDAC (C<sub>RED1</sub>=128fF, C<sub>RED2</sub>=64fF, C<sub>BRG</sub>=8.08fF) with CMOS drivers</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card teal">
+          <div class="card-title"><span class="zh">数字错误校正（DEC：16 步冗余 &rarr; 14-bit）</span><span class="en">Digital Error Correction (DEC: 16 Cycles &rarr; 14-bit)</span></div>
+          <p><span class="zh">在 50 MS/s 下，MSB 电容（1.024 pF）在 0.85 ns 内难以建立到 14-bit（0.003%）精度。加入 C<sub>RED1</sub>（16C<sub>u</sub>）与 C<sub>RED2</sub>（8C<sub>u</sub>）两级冗余周期后，早期未完全建立或 V<sub>ref</sub> 跌落引起的误判只要落入 &plusmn;24 LSB 容错窗内，数字端通过 <b>D<sub>out</sub> = &Sigma;<sub>k=0</sub><sup>15</sup> d<sub>k</sub> &middot; W<sub>k</sub></b> 加权求和即可无损纠错！</span>
+          <span class="en">At 50 MS/s (0.85 ns/bit), large MSB caps cannot settle to 14-bit accuracy. Adding two redundant cycles (C<sub>RED1</sub>=16C<sub>u</sub>, C<sub>RED2</sub>=8C<sub>u</sub>) creates a &plusmn;24 LSB recovery window where digital summation <b>D<sub>out</sub> = &Sigma; d<sub>k</sub>&middot;W<sub>k</sub></b> cancels early settling and reference droop errors.</span></p>
+        </div>
+        <div class="card blue">
+          <div class="card-title"><span class="zh">数字位权重校准（PN-LMS Calibration）</span><span class="en">Digital Bit-Weight Calibration (PN-LMS)</span></div>
+          <p><span class="zh">Split-Cap 桥接电容 C<sub>BRG</sub> 顶极板寄生电容与 14-bit MSB 失配会导致严重静态 INL。片上数字校准引擎通过伪随机抖动注入（PN Dither）或前台自检，利用 LMS 迭代 <b>W<sub>k</sub>[n+1] = W<sub>k</sub>[n] + &mu; &middot; e[n] &middot; d<sub>k</sub>[n]</b> 实时收敛真实电容权重表（LUT），将 14-bit INL 压低至 <b>&lt; 0.2 LSB</b>、SFDR 提升至 <b>&gt; 92 dB</b>！</span>
+          <span class="en">Split-Cap bridge parasitics and MSB capacitor mismatch degrade 14-bit INL. The on-chip PN-LMS calibration engine iteratively extracts true bit weights via <b>W<sub>k</sub>[n+1] = W<sub>k</sub>[n] + &mu;&middot;e[n]&middot;d<sub>k</sub>[n]</b> into a weight LUT, restoring 14-bit INL to <b>&lt; 0.2 LSB</b> and SFDR <b>&gt; 92 dB</b>.</span></p>
+        </div>
+      </div>
     </article>
 
   </main>

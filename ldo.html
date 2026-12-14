@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LDO 稳定性与架构 · LDO Architectures, Stability &amp; PSRR</title>
+  <meta name="description" content="LDO design from pass device to loop gain, PSRR, transient charge and digital control.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+<style>
+.ldo svg{display:block;width:100%;max-width:900px;margin:18px auto;font:15px Inter,sans-serif}
+.ldo text{fill:#183550}.ldo label{display:grid;gap:5px;font-weight:600}.ldo input{width:100%;accent-color:#1767c5}
+.ldo output{color:#1262af;font:600 15px monospace}.ldo td{vertical-align:top}.ldo td:first-child{font-weight:600}
+.ldo .readout{padding:16px;background:#edf5ff;color:#184984;font:600 16px/1.7 monospace;border-radius:10px}
+.ldo a{color:#175caa}.ldo figure{margin:0;overflow:auto}.ldo svg{min-width:580px}
+@page{size:A4;margin:15mm}
+@media print{.topbar,.hero-actions,footer,input{display:none!important}.section-card{box-shadow:none;border:none;padding:0;margin:14px 0}.ldo svg{min-width:0;max-height:65mm}figure,tr,h2,h3,.formula-box{break-inside:avoid}h2,h3{break-after:avoid}body,.ldo p,.ldo td{font-size:10pt}.hero{padding:0}.hero h1{font-size:21pt}.container{width:100%}.ldo .table-wrap{overflow:visible}table{min-width:0!important}}
+</style></head>
+<body class="lang-en">
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>zhongbo1127 · Analog IC Blog</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html"><span class="zh">← 首页</span><span class="en">← Home</span></a>
+        <a href="#types"><span class="zh">架构</span><span class="en">Architectures</span></a>
+<a href="#loop"><span class="zh">稳定性</span><span class="en">Stability</span></a>
+<a href="#lab"><span class="zh">计算器</span><span class="en">Calculator</span></a>
+<a href="#trends"><span class="zh">前沿</span><span class="en">Research</span></a><div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="zh" aria-pressed="false">中文</button>
+          <button type="button" class="lang-btn" data-lang="bi" aria-pressed="false">双语</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="container">
+      <div class="kicker">POWER MANAGEMENT · LOW-DROPOUT REGULATORS</div>
+<h1><span class="zh">LDO 架构、环路稳定性与瞬态设计</span><span class="en">LDO architectures, loop stability and transient design</span></h1>
+<p class="hero-lead"><span class="zh">同一颗 LDO，为什么换一颗低 ESR 陶瓷电容，振铃反而更大？从功率管的栅极出发，追踪负载、电容和偏置如何改变环路。</span><span class="en">Why can a lower-ESR ceramic capacitor increase ringing? Follow the pass gate through a load step to see how capacitance, bias and loop compensation interact.</span></p>
+<div class="hero-actions"><a class="btn btn-primary" href="#lab"><span class="zh">调节环路参数</span><span class="en">Explore the loop</span></a><button class="btn" onclick="window.print()"><span class="zh">打印 / 另存 A4 PDF</span><span class="en">Print / Save A4 PDF</span></button></div></div></section>
+<main class="container ldo">
+<article class="section-card" id="types"><h2><span class="zh">01　从功率器件到控制架构</span><span class="en">01　From pass devices to control architectures</span></h2>
+<p><span class="zh">早期低压差设计用 PNP 把压差降到饱和压降附近，但基极电流会消耗电池电量。CMOS 把主要驱动负担转移到栅电荷。随后，陶瓷电容普及推动片内补偿，片上供电又带来了无外接电容、数字和混合控制。选型要分三个维度：功率器件、储能位置、控制方式。</span><span class="en">Early PNP designs approached the saturation voltage at dropout but consumed base current. CMOS shifted the drive cost toward gate charge. Ceramic capacitors encouraged internal compensation, while integrated rails motivated capacitorless, digital and hybrid control. Choose the pass device, energy storage and controller independently.</span></p>
+<figure><svg viewBox="0 0 780 208" role="img" aria-label="PMOS feedback loop: feedback on positive EA terminal, reference on negative terminal">
+<rect width="780" height="208" fill="#f3f8ff" rx="12"/>
+<g stroke="#235a94" stroke-width="2.4" fill="none"><path d="M90 74H162L162 34L278 91L162 148V74M90 110H162M278 91H375M388 56V126M401 63V118M401 68H444V26M401 114H444V144H745M745 144V162M730 162H760M730 170H760M745 170V191M731 191H759M690 144V186H111V110"/>
+<circle cx="381" cy="91" r="6" fill="white"/><rect x="305" y="168" width="112" height="35" rx="5" fill="white"/></g>
+<g text-anchor="middle"><text x="52" y="79">VREF</text><text x="52" y="115">VFB</text><text x="177" y="79">−</text><text x="177" y="115">+</text><text x="214" y="96">EA</text><text x="318" y="79">VG</text><text x="444" y="20">VIN</text><text x="466" y="96">PMOS</text><text x="361" y="191">β = R₂/(R₁+R₂)</text><text x="700" y="132">VOUT</text><text x="648" y="171">COUT</text></g></svg></figure><p><span class="zh">以图中的 PMOS 为例，负载突增使 VFB 下跌，EA 拉低 VG，VSG 增大，功率管向输出补充电流。调节区内 VOUT ≈ VREF/β。栅极已拉到底时，继续降低 VIN 会使环路失去调节余量。</span><span class="en">For the PMOS shown, a load increase pulls VFB down. The amplifier lowers VG, increasing VSG and sourcing more current. In regulation VOUT ≈ VREF/β. Once the gate reaches its lower limit, further loss of input headroom compromises regulation.</span></p>
+<div class="table-wrap"><table><tr><th><span class="zh">架构</span><span class="en">Architecture</span></th><th><span class="zh">为什么采用</span><span class="en">Strength</span></th><th><span class="zh">主要代价与稳定性检查</span><span class="en">Trade-off and stability check</span></th></tr>
+<tr><td>PNP</td><td><span class="zh">低压差，适合双极工艺</span><span class="en">Low dropout in bipolar processes</span></td><td><span class="zh">基极电流约为 IOUT/βF。部分传统器件依赖规定的 ESR 窗口。</span><span class="en">Base current ≈ IOUT/βF. Some legacy loops require an ESR window.</span></td></tr>
+<tr><td>PMOS</td><td><span class="zh">无需升压栅驱动，适合低静态电流</span><span class="en">No boosted gate rail, attractive at low IQ</span></td><td><span class="zh">加宽可降低导通电阻，也会增加栅电荷。检查驱动极点及轻载输出极点。</span><span class="en">Width reduces on-resistance but raises gate charge. Check the gate pole and light-load output pole.</span></td></tr>
+<tr><td>NMOS</td><td><span class="zh">源跟随器的局部反馈降低输出阻抗</span><span class="en">Source-follower feedback lowers output impedance</span></td><td><span class="zh">低压差下常需辅助电源或电荷泵。检查偏置启动和泵纹波。</span><span class="en">Low dropout often needs a bias rail or pump. Check startup and pump spurs.</span></td></tr>
+<tr><td>FVF</td><td><span class="zh">翻转电压跟随器用局部快环调节功率管</span><span class="en">A flipped voltage follower drives the pass device through a fast local loop</span></td><td><span class="zh">外环校正直流误差。分开检查内外环，再检查二者耦合。</span><span class="en">An outer loop corrects DC error. Test each return ratio and their interaction.</span></td></tr>
+<tr><td>DLDO</td><td><span class="zh">比较器和并联开关阵列适合低压数字电源域</span><span class="en">Comparator and switch banks suit low-voltage digital domains</span></td><td><span class="zh">采样延迟、单元电流与死区决定极限环及纹波。</span><span class="en">Sampling latency, unit current and deadband set limit cycles and ripple.</span></td></tr>
+<tr><td>Hybrid</td><td><span class="zh">数字粗调扩展电流，模拟细调抑制残差</span><span class="en">Digital coarse current plus analog fine correction</span></td><td><span class="zh">验证交接时细调范围是否覆盖一个粗码及失配，并检查来回切换。</span><span class="en">Fine range must bridge coarse steps plus mismatch. Check chatter at handoff.</span></td></tr></table></div></article>
+<article class="section-card" id="loop"><h2><span class="zh">02　ESR 变小，为什么相位裕度会下降？</span><span class="en">02　Why can less ESR reduce phase margin?</span></h2>
+<p><span class="zh">取 PMOS 共源功率级，先断开全局反馈看输出。令 R 为功率管输出电阻、反馈分压支路和负载增量电阻的并联值。输出电容串联 ESR 后，输出阻抗有一个极点和一个零点。</span><span class="en">For a common-source PMOS stage with global feedback opened, let R combine pass-device output resistance, divider resistance and incremental load resistance in parallel. The series ESR of the output capacitor introduces a zero alongside the output pole.</span></p>
+<div class="formula-box"><div class="formula-eq">Zout(s) = R(1 + s·ESR·C) / [1 + s(R + ESR)C]</div></div>
+<div class="formula-box"><div class="formula-eq">fp,out = 1/[2π(R + ESR)C]　 ·　 fz = 1/(2π·ESR·C)</div></div>
+<p><span class="zh">假设 C = 1 µF，ESR 从 1 Ω 降到 10 mΩ，零点从 159 kHz 移到 15.9 MHz。在 200 kHz 处，零点贡献的相位超前从约 51° 降至 0.72°。交越频率也会移动，因此必须重新求解 |T| = 1。</span><span class="en">At 1 µF, reducing ESR from 1 Ω to 10 mΩ moves the zero from 159 kHz to 15.9 MHz. Its phase lead at 200 kHz falls from about 51° to 0.72°. Recompute the unity crossing because gain changes too.</span></p>
+<p><span class="zh">传统输出主极点方案可利用这个零点补偿栅极极点。陶瓷稳定型常用片内补偿。无外接电容型仍有布线与负载电容，输出极点可能在轻载时移入带宽。栅极缓冲器降低驱动阻抗，也引入内部节点。最差裕度可能出现在中间负载。</span><span class="en">An output-dominant design may rely on this zero to offset gate lag. Ceramic-stable parts often compensate internally. On-chip rails still see wiring and load capacitance, so their output pole can enter the loop bandwidth at light load. Gate buffers lower drive impedance but add internal nodes. Sweep intermediate loads too.</span></p>
+</article>
+<article class="section-card" id="lab"><h2><span class="zh">03　交互实验 · 波特图与相位裕度</span><span class="en">03　Interactive Bode plot and phase margin</span></h2>
+<div class="formula-box"><div class="formula-eq">T(s) = A₀ (1 + s/ωz) / [(1 + s/ωout)(1 + s/ωg)(1 + s/ωb)]</div></div>
+<p><span class="zh">教学模型固定 A₀ = 60 dB、栅极极点 200 kHz、缓冲极点 2 MHz。R = 1 kΩ ∥ (1.2 V / I)，假设电阻负载。调 ESR 时先观察零点，再看交越处的相位。电流源负载需代入实际小信号输出电阻。</span><span class="en">This teaching model fixes A₀ at 60 dB, gate pole at 200 kHz and buffer pole at 2 MHz. R = 1 kΩ ∥ (1.2 V / I) assumes a resistor load. Move ESR and follow the zero, then the phase at crossover. A current sink needs its actual incremental resistance.</span></p>
+<div class="grid-3"><label><span class="zh">负载</span><span class="en">Load</span><input type="range" data-unit="mA" min="0.1" max="100" step="0.1" value="1"><output></output></label><label><span class="zh">有效电容</span><span class="en">Effective C</span><input type="range" data-unit="µF" min="0.1" max="22" step="0.1" value="1"><output></output></label><label><span class="zh">ESR</span><span class="en">ESR</span><input type="range" data-unit="mΩ" min="1" max="1000" step="1" value="10"><output></output></label></div><div class="readout" id="metrics" aria-live="polite"></div><figure><svg id="bode" viewBox="0 0 780 415" role="img" aria-label="Loop gain in dB and unwrapped phase in degrees versus frequency in Hz"></svg></figure><p><span class="zh">保持 1 mA 和 1 µF，把 ESR 从 10 mΩ 提到 1 Ω，模型相位裕度从 39.5° 增至 85.7°。再试 100 mA、10 mΩ，负裕度提示模型失稳。真实电路的 gm、ro 和偏置也随负载变化，不能据此给具体芯片选电容。</span><span class="en">At 1 mA and 1 µF, increasing ESR from 10 mΩ to 1 Ω raises modeled phase margin from 39.5° to 85.7°. Try 100 mA and 10 mΩ for a negative margin. Real gm, ro and bias change with load. Select capacitors against the device specifications.</span></p>
+</article>
+<article class="section-card" id="step"><h2><span class="zh">04　负载跃变、压差与热预算</span><span class="en">04　Load steps, headroom and heat</span></h2>
+<div class="formula-box"><div class="formula-eq">ΔV ≈ ΔI·ESR + ∫(Iload − Ipass)dt / C　 ·　 tg ≈ ΔQg / Idrive</div></div>
+<p><span class="zh">以 100 mA 阶跃、有效 1 µF、20 mΩ 为例。假设最初 200 ns 功率管尚未增流，忽略 ESL，瞬时电阻压降约 2 mV，缺失电荷造成约 20 mV 下跌。若电流缺口线性收敛到零，后者减半。卸载时单向功率管无法主动吸收过剩电荷，需单独测上冲。</span><span class="en">For a 100 mA step into 1 µF effective capacitance with 20 mΩ ESR, assume no extra pass current for 200 ns and neglect ESL. The ESR step is 2 mV and missing charge costs 20 mV. A linearly closing deficit halves the charge term. Test unloading separately because a source-only pass device cannot sink excess charge.</span></p>
+<p><span class="zh">若 300 mA 时压差预算为 150 mV，深线性区总串联电阻需控制在约 0.5 Ω 内，包含高温沟道、金属和封装。从 3.3 V 降到 1.8 V 时同样的电流却产生约 450 mW 热耗，忽略静态电流后的效率仅 54.5%。大压差应用可让 Buck 先预降压，再给 LDO 留足纹波谷底余量。</span><span class="en">A 150 mV dropout budget at 300 mA allows about 0.5 Ω total in deep triode, including hot channel, metal and package. At 3.3 V in and 1.8 V out, the same current dissipates 450 mW at 54.5% efficiency ignoring IQ. A buck preregulator can reduce heat if ripple valleys still leave regulation headroom.</span></p>
+</article>
+<article class="section-card" id="noise"><h2><span class="zh">05　给 PLL 和 SAR ADC 供电时看什么</span><span class="en">05　Supplying a PLL or SAR ADC</span></h2>
+<div class="formula-box"><div class="formula-eq">PSRR(f) = 20 log₁₀ |vin,ac / vout,ac|　 ·　 vn,rms = √∫ Sᵥ(f) df</div></div>
+<p><span class="zh">低频抑制取决于环路增益和基准供电敏感度。高频时功率管寄生耦合、输出电容与封装阻抗更重要。若 Buck 在 1 MHz 有 10 mVpp 正弦纹波，要求该分量低于 100 µVpp，则在实际负载和余量下需至少 40 dB 抑制。基准和 EA 自身噪声要在指定频带另行积分。</span><span class="en">At low frequency, loop gain and reference supply sensitivity matter. At high frequency, pass-device feedthrough and capacitor/package impedance gain importance. Reducing 10 mVpp of sinusoidal 1 MHz buck ripple to 100 µVpp requires 40 dB rejection at the actual load and headroom. Integrate reference and EA noise separately over a stated band.</span></p>
+<p><span class="zh">为 <a href="pll-jitter.html">PLL</a> 供电时，用 VCO 电源推频系数把残余纹波换成频偏，再看环路整形与杂散。为 <a href="sar-adc.html">SAR ADC</a> 供电时，先区分模拟电源和参考端。若 LDO 驱动参考缓冲器，需在每次 CDAC 切换后检查下一次比较前的参考建立误差。</span><span class="en">For a <a href="pll-jitter.html">PLL</a>, convert residual ripple to frequency deviation with VCO supply pushing, then examine loop shaping and spurs. For a <a href="sar-adc.html">SAR ADC</a>, separate supply and reference paths. If the LDO feeds a reference buffer, check settling after each CDAC transition before the next comparison.</span></p>
+</article>
+<article class="section-card" id="trends"><h2><span class="zh">06　2025–2026 年的四条设计路线</span><span class="en">06　Four directions in 2025–2026</span></h2>
+<div class="table-wrap"><table><tr><th><span class="zh">案例与证据</span><span class="en">Case and evidence</span></th><th><span class="zh">电路做法</span><span class="en">Circuit technique</span></th><th><span class="zh">设计启示</span><span class="en">Design implication</span></th></tr>
+<tr><td><a href="https://ieeexplore.ieee.org/abstract/document/11405757">2025 · Hybrid</a></td><td><span class="zh">NMOS 预滤波配合数字辅助模拟环路，兼顾电源抑制和负载能力。</span><span class="en">NMOS prefiltering with digital assistance targets rejection and current capacity.</span></td><td><span class="zh">把预滤波消耗的压差计入总预算。</span><span class="en">Include prefilter headroom in the dropout budget.</span></td></tr>
+<tr><td><a href="https://ieeexplore.ieee.org/abstract/document/11184935">2025 · DLDO</a></td><td><span class="zh">模拟检测补偿同步数字控制的响应延迟，粗细调节分担大、小误差。</span><span class="en">Analog sensing bridges synchronous controller latency while coarse and fine steps handle different error scales.</span></td><td><span class="zh">在码边界检查极限环，扫阶跃相对时钟的相位。</span><span class="en">Check code-boundary limit cycles and sweep step timing relative to the clock.</span></td></tr>
+<tr><td><a href="https://www.mdpi.com/2079-9292/15/18/4276">2026 · FVF</a></td><td><span class="zh">电平移位、动态偏置和跟踪补偿。版图后仿在 200 pF、0→400 mA 下报告 50.5 mV 下冲。</span><span class="en">Level shifting, dynamic bias and tracking compensation. Post-layout simulation reports 50.5 mV undershoot at 200 pF for 0→400 mA.</span></td><td><span class="zh">动态加速支路退出后，仍要检查小信号裕度和卸载上冲。</span><span class="en">Recheck small-signal margin after the boost path disengages, plus unloading overshoot.</span></td></tr>
+<tr><td><a href="https://www.mdpi.com/1996-1073/19/20/4854">2026 · NMOS</a></td><td><span class="zh">双模式无外接电容原型以片上开关产生 5 ns 边沿，1→500 mA 实测建立时间 132 ns。</span><span class="en">Dual-mode NMOS prototype with an on-chip 5 ns edge measures 132 ns settling for 1→500 mA.</span></td><td><span class="zh">边沿速度和建立误差带必须一同报告。</span><span class="en">Report both slew rate and settling tolerance.</span></td></tr></table></div><p><span class="zh">板级低噪声电源仍常用陶瓷稳定型模拟 LDO。例如 <a href="https://www.ti.com/lit/ds/symlink/tps7a20.pdf">TI TPS7A20</a> 支持低 ESR 陶瓷电容，选型要按偏压和温度折算有效电容。片上电源域更关心唤醒的前几纳秒，常把快速检测和稳态精调分给两条路径。</span><span class="en">Ceramic-stable analog regulators remain practical for board-level low-noise rails. The <a href="https://www.ti.com/lit/ds/symlink/tps7a20.pdf">TI TPS7A20</a> supports low-ESR ceramics. Derate capacitance for bias and temperature. For on-chip wake-up, separate fast detection and precision correction can cover the first few nanoseconds and steady state.</span></p>
+</article>
+<article class="section-card" id="verify"><h2><span class="zh">07　从环路模型走到签核</span><span class="en">07　From a loop model to sign-off</span></h2>
+<p><span class="zh">① 固定输入和温度，从空载到满载按对数扫负载，再叠加工艺、温度、最小余量、有效电容和 ESR 角落。保持直流偏置测返回比，记录所有 0 dB 交越、增益裕度和输出阻抗峰值。多交越时复核 Nyquist 轨迹。</span><span class="en">① Sweep load logarithmically plus no-load, then vary process, temperature, headroom, effective capacitance and ESR. Measure return ratio without disturbing bias. Record every unity crossing, gain margin and output impedance peak. Inspect Nyquist behavior for multiple crossings.</span></p>
+<p><span class="zh">② 对 FVF 保持内环闭合测外环，再验证局部环路。对 DLDO 用采样模型和时域仿真检查延迟、纹波、稳态码序列与时钟停启。连续时间相位裕度无法描述量化极限环。</span><span class="en">② For FVF, measure the outer loop with local feedback closed and check the local loop separately. For digital control, use sampled models and time traces to inspect latency, ripple, settled code sequences and clock restart. Continuous-time phase margin misses quantized limit cycles.</span></p>
+<p><span class="zh">③ 用同一组负载边沿检查加卸载、输入跌落、限流恢复和启动。记录有效电容、边沿时间、峰值偏差、恢复到 ±1% 并持续保持的时间，以及测试时的静态电流。跨论文比较前统一这些条件。</span><span class="en">③ Test load application and release, line dips, current-limit recovery and startup. Log effective capacitance, edge time, peak excursion, time to enter and stay within ±1%, and operating IQ. Match these conditions before comparing papers.</span></p>
+</article></main><footer><div class="container footer-inner"><span>© 2026 zhongbo1127 · Analog &amp; Mixed-Signal IC Design Blog</span><span><a href="index.html">Home</a> · <a href="dcdc.html">DC/DC</a> · <a href="#top">↑ Top</a></span></div></footer>
+<script>
+const controls = [...document.querySelectorAll('#lab input')];
+const plot = document.getElementById('bode');
+function response(f, pole, zero) {
+  const ratios = [f/pole, f/200000, f/2000000];
+  const db = x => 10*Math.log10(1+x*x);
+  return [60 + db(f/zero) - ratios.reduce((sum,x)=>sum+db(x),0),
+    (Math.atan(f/zero)-ratios.reduce((sum,x)=>sum+Math.atan(x),0))*180/Math.PI];
+}
+function calculate(mA, uF, mOhm) {
+  const r = 1/(0.001+mA/1200);
+  const esr = mOhm/1000;
+  const scale = 1e6/(2*Math.PI*uF);
+  const pole = scale/(r+esr), zero = scale/esr;
+  let lo = 0, hi = 9;
+  for(let i=0;i<60;i++){
+    const mid = (lo+hi)/2;
+    if(response(10**mid,pole,zero)[0]>0) lo=mid;
+    else hi=mid;
+  }
+  const fc = 10**lo;
+  return {pole,zero,fc,pm:180+response(fc,pole,zero)[1]};
+}
+function draw(){
+  const values=controls.map(input=>{
+    input.nextElementSibling.value=input.value+' '+input.dataset.unit;
+    return Number(input.value);
+  });
+  const {pole,zero,fc,pm}=calculate(...values);
+  const khz = hz => (hz/1000).toPrecision(3)+' kHz';
+  document.getElementById('metrics').textContent='fp,out = '+khz(pole)+'  ·  fz = '+khz(zero)+'  ·  fc = '+khz(fc)+'  ·  PM = '+pm.toFixed(1)+'°';
+  const x = f => 75+72*Math.log10(f);
+  let svg='';
+  for(let i=0;i<=9;i++){
+    const left=75+72*i;
+    svg+='<path stroke="#dbe5ee" d="M'+left+' 30V351"/><text x="'+left+'" y="374" text-anchor="middle">'+['1','10','100','1k','10k','100k','1M','10M','100M','1G'][i]+'</text>';
+  }
+  for(const [index,top,max,min,step,color,title] of [[0,30,80,-80,40,'#1d64c2','|T| (dB)'],[1,216,0,-270,90,'#087769','∠T (°)']]){
+    const y = v => top+135*(max-v)/(max-min);
+    svg+='<text x="75" y="'+(top-9)+'">'+title+'</text>';
+    for(let v=min;v<=max;v+=step){
+      svg+='<path stroke="'+(v===(index?-180:0)?'#829ab5':'#dbe5ee')+'" d="M75 '+y(v)+'h648"/><text x="64" y="'+(y(v)+5)+'" text-anchor="end">'+v+'</text>';
+    }
+    let path='';
+    for(let i=0;i<=720;i++){
+      const f=10**(i/80), v=response(f,pole,zero)[index];
+      if(v<min) break;
+      path+=(i?'L':'M')+x(f)+' '+y(v);
+    }
+    svg+='<path fill="none" stroke="'+color+'" stroke-width="3" d="'+path+'"/><circle fill="'+color+'" cx="'+x(fc)+'" cy="'+y(index?pm-180:0)+'" r="5"/>';
+  }
+  plot.innerHTML=svg+'<path stroke="#b65413" stroke-dasharray="5 4" d="M'+x(fc)+' 30V351"/><text x="400" y="402" text-anchor="middle">f (Hz)</text>';
+}
+controls.forEach(input=>input.addEventListener('input',draw));
+draw();
+</script></body></html>

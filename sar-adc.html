@@ -402,9 +402,9 @@
             <text x="200" y="91" text-anchor="middle" font-weight="bold">X · MSB top plate</text><text x="462" y="91" text-anchor="middle" font-weight="bold">Y · LSB top plate</text>
             <text x="306" y="77" text-anchor="middle">③ C<tspan baseline-shift="sub">B</tspan> + ΔC<tspan baseline-shift="sub">B</tspan></text>
             <path d="M80 106V54h20m-20 0-24-14h-25" fill="none" stroke="#475569" stroke-width="2"/>
-            <text x="26" y="28">① V<tspan baseline-shift="sub">in</tspan> / track switch</text>
+            <text x="26" y="28">① V<tspan baseline-shift="sub">in</tspan> / S&amp;H</text>
             <path d="M200 106V53h41l39-19v38l-39-19" fill="none" stroke="#475569" stroke-width="2"/>
-            <text x="290" y="44">② Comparator + SAR timing</text>
+            <text x="290" y="40">② Comparator + SAR timing</text><text x="290" y="59" font-size="12">Offset · 1/f · kickback · metastability</text><text x="11" y="77" font-size="12">kT/C · jitter · settling</text>
             <path d="M98 106v38m-12 0h24m-24 7h24m-12 0v30" fill="none" stroke="currentColor" stroke-width="2"/><text x="115" y="157">Cₚₓ</text><text x="98" y="199" text-anchor="middle">AC GND</text><path d="M234 106v38m-12 0h24m-24 7h24m-12 0v30" fill="none" stroke="currentColor" stroke-width="2"/><text x="251" y="157">Cₘ</text><text x="234" y="199" text-anchor="middle">MSB switches</text><path d="M445 106v38m-12 0h24m-24 7h24m-12 0v30" fill="none" stroke="currentColor" stroke-width="2"/><text x="462" y="157">Cₗ</text><text x="445" y="199" text-anchor="middle">LSB switches</text><path d="M570 106v38m-12 0h24m-24 7h24m-12 0v30" fill="none" stroke="currentColor" stroke-width="2"/><text x="587" y="157">Cₚᵧ</text><text x="570" y="199" text-anchor="middle">AC GND</text>
             <text x="81" y="229">④ Node parasitics Cₚₓ / Cₚᵧ</text><text x="376" y="229">⑤ Unit ΔC / optional dummy</text>
             <path d="M234 206v43h211v-43" fill="none" stroke="#b45309" stroke-width="1.6" stroke-dasharray="5 3"/>
@@ -412,13 +412,13 @@
           </g>
         </svg>
         <div class="fig-cap"><span class="zh">图：全差分 Split-CDAC 的一侧，示意 X、Y 在保持/转换期的两节点结构。底板驱动时序因开关方案而异；另一侧镜像，但失配不必相同。</span><span class="en">One half of the differential Split-CDAC: two top-plate nodes in hold/conversion. Bottom-plate timing depends on the switching scheme; the other half is mirrored, not necessarily matched.</span></div>
-      </div>
-      <ul>
+        <ul style="text-align:left;margin:8px 12px 12px;">
         <li><span class="zh">① <b>输入/采样：</b>驱动器白噪声和 1/f、开关 kT/C、信号相关 R<sub>on</sub>、有限采样时间、孔径抖动、注入与时钟馈通。</span><span class="en">① <b>Track path:</b> input-driver white/1/f noise, switch kT/C, signal-dependent R<sub>on</sub>, finite acquisition, aperture jitter, charge injection and clock feedthrough.</span></li>
         <li><span class="zh">② <b>比较与判决：</b>比较器失调、热噪声与慢变失调、回踢、亚稳态及位周期不足；数字校准和冗余各有适用范围，不能恢复所有错误或消除采样热噪声。</span><span class="en">② <b>Decision:</b> comparator offset, thermal noise and slow offset fluctuations, kickback, metastability and inadequate bit time. Calibration and redundancy have finite scope and cannot remove sampled thermal noise.</span></li>
         <li><span class="zh">③–⑤ <b>电容网络：</b>桥电容偏差和 X/Y 对地、互耦及布线寄生会改变位权或衰减。单位电容随机失配、梯度、电压系数和 dummy 接法都应进入提取模型；检查段间进位、DNL/INL 和缺码。</span><span class="en">③–⑤ <b>Capacitor network:</b> bridge error, X/Y shunt and coupling parasitics, and routing alter weights or attenuation. Include unit mismatch, gradients, voltage coefficients and dummy connection in the extracted model; check the segment carry, DNL/INL and missing codes.</span></li>
         <li><span class="zh">⑥ <b>底板网络：</b>参考噪声、码型相关瞬态跌落、开关及布线阻抗造成的多时间常数建立误差；在每次实际判决时刻检查残差，不用单一 RC 代表所有码。</span><span class="en">⑥ <b>Bottom-plate network:</b> reference noise, code-dependent droop, and switch/interconnect impedance can create multiple settling time constants. Check residuals at actual decision instants rather than assuming one RC fits all codes.</span></li>
-      </ul>
+        </ul>
+      </div>
 
 
       <div class="table-wrap">

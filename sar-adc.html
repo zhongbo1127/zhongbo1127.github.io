@@ -376,23 +376,50 @@
         <span class="en">2.1 Where Should You Split a Split-Capacitor (Bridge) CDAC?</span>
       </h3>
       <p class="intro-p">
-        <span class="zh">对 N = M + L 位分段电容阵（高 M 位 MSB 段 + 桥接电容 C<sub>B</sub> + 低 L 位 LSB 段），拆分点绝不是随意对半分，而是由 <strong>kT/C 采样噪声下限</strong>、<strong>桥接节点寄生电容 C<sub>p,LSB</sub> 引起的非线性</strong> 以及 <strong>总电容面积与建立速度</strong> 三者共同决定。对 14-bit / 50 MS/s SAR ADC，工程上最推荐 <b>8-MSB + 6-LSB</b>（在 Bit 6 与 Bit 5 之间拆分），其次为 <b>7-MSB + 7-LSB</b>。</span>
-        <span class="en">For an N = M + L split-capacitor CDAC (M-bit MSB bank + bridge capacitor C<sub>B</sub> + L-bit LSB bank), the split location is governed by three competing constraints: <strong>kT/C sampling noise</strong>, <strong>bridge-node parasitic attenuation C<sub>p,LSB</sub></strong>, and <strong>total area / settling speed</strong>. For a 14-bit / 50 MS/s SAR ADC, <b>8-MSB + 6-LSB</b> (split between Bit 6 and Bit 5) is the engineering sweet spot, followed by <b>7-MSB + 7-LSB</b>.</span>
+        <span class="zh">分段点由采样噪声、桥接节点寄生、失配、面积和建立时间共同决定。对 14-bit / 50 MS/s，<b>8+6 是候选，不是通用最优解</b>。应在相同有效采样电容和目标线性度下比较各分段，并在实际 PDK 与提取寄生下验证。</span>
+        <span class="en">Sampling noise, bridge-node parasitics, mismatch, area, and settling jointly determine the split. For 14-bit / 50 MS/s, <b>8+6 is a candidate, not a universal optimum</b>. Compare splits at equal effective sampling capacitance and target linearity, then verify with the actual PDK and extracted parasitics.</span>
       </p>
 
       <div class="formula-box">
         <div class="formula-eq">
-          C<sub>samp</sub> &approx; 2<sup>M</sup> C<sub>u</sub> + (C<sub>B</sub> &parallel; 2<sup>L</sup> C<sub>u</sub>) &approx; 2<sup>M</sup> C<sub>u</sub> &nbsp;[F]
+          C<sub>x,eff</sub> = C<sub>M</sub> + C<sub>px</sub> + C<sub>B</sub>(C<sub>L</sub> + C<sub>py</sub>)/(C<sub>B</sub> + C<sub>L</sub> + C<sub>py</sub>) &nbsp;[F]
           &nbsp;&nbsp;|&nbsp;&nbsp;
           C<sub>B</sub> = <span class="frac"><span class="num">2<sup>L</sup></span><span class="den">2<sup>L</sup> &minus; 1</span></span> C<sub>u</sub> &nbsp;[F]
           &nbsp;&nbsp;|&nbsp;&nbsp;
-          &varepsilon;<sub>LSB</sub> &approx; &minus;<span class="frac"><span class="num">C<sub>p,LSB</sub></span><span class="den">2<sup>L</sup> C<sub>u</sub> + C<sub>p,LSB</sub></span></span> &nbsp;[V/V]
+          &varepsilon;<sub>LSB</sub> = &minus;C<sub>py</sub>/(C<sub>L</sub> + C<sub>B</sub> + C<sub>py</sub>) &nbsp;[V/V]
         </div>
         <div class="formula-vars">
-          <span class="zh"><strong>核心物理结论：</strong>① <b>C<sub>samp</sub> [F]</b>（单端有效采样电容）几乎完全由 MSB 段 2<sup>M</sup>C<sub>u</sub> 决定，LSB 段经 C<sub>B</sub> 串联仅贡献 &approx; 1 C<sub>u</sub>，因此 kT/C 噪声下限会逼迫 M 不能太小；② <b>C<sub>p,LSB</sub> [F]</b> 为桥接电容右侧浮空 LSB 节点的对地寄生电容，它导致整个 LSB 段产生增益衰减误差 <b>&varepsilon;<sub>LSB</sub></b>。若 M 太小，衰减落在高权重位引起严重 DNL 丢码；若 L 太小，2<sup>L</sup>C<sub>u</sub> 过小无法稀释 C<sub>p,LSB</sub>（通常取 L &isin; [5, 7]）。</span>
-          <span class="en"><strong>Key Physical Constraints:</strong> (1) <b>C<sub>samp</sub> [F]</b> (single-ended effective sampling capacitance) is set almost entirely by the MSB bank 2<sup>M</sup>C<sub>u</sub> — the LSB bank contributes only &approx; 1 C<sub>u</sub> through C<sub>B</sub>, so kT/C noise sets a hard lower bound on M. (2) <b>C<sub>p,LSB</sub> [F]</b> (parasitic capacitance to ground on the floating LSB top plate) attenuates the entire LSB bank by <b>&varepsilon;<sub>LSB</sub></b>: too small M places this jump at a high-weight bit (large DNL), while too small L fails to dilute C<sub>p,LSB</sub> (typically L &isin; [5, 7]).</span>
+          <span class="zh"><b>适用边界：</b>上式是底板小信号接地、Y 浮置时从 X 看进去的等效电容；真正的采样 kT/C 要按采样相位、开关状态和噪声传递求解。这里用 C<sub>M</sub>=(2<sup>M</sup>&minus;1)C<sub>u</sub>、C<sub>L</sub>=2<sup>L</sup>C<sub>u</sub>（含 LSB dummy），无寄生时 C<sub>x,eff</sub>=2<sup>M</sup>C<sub>u</sub>。&varepsilon;<sub>LSB</sub> 是 C<sub>py</sub> 单独引入的 LSB/MSB 相对权重误差，不是 DNL，也不含桥电容失配。</span>
+          <span class="en"><b>Scope:</b> The formula is the capacitance seen at X with the bottom plates at AC ground and Y floating. Actual sampled noise depends on the sampling phase, switch states, and noise transfer. With C<sub>M</sub>=(2<sup>M</sup>&minus;1)C<sub>u</sub> and C<sub>L</sub>=2<sup>L</sup>C<sub>u</sub> (including the LSB dummy), C<sub>x,eff</sub>=2<sup>M</sup>C<sub>u</sub> without parasitics. &varepsilon;<sub>LSB</sub> is the relative LSB/MSB weight error due to C<sub>py</sub> alone, not DNL, and excludes bridge mismatch.</span>
         </div>
       </div>
+      <div class="diagram-box" id="split-cdac-nonideal">
+        <svg viewBox="0 0 680 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Split-CDAC single-ended half and nonidealities" font-family="Inter, Arial, sans-serif">
+          <rect width="680" height="290" rx="12" fill="#f8fafc"/>
+          <g fill="#0f172a" color="#0f766e" font-size="15">
+            <path d="M80 106h222m0-14v28m8-28v28m0-14h297" fill="none" stroke="#0f766e" stroke-width="2"/>
+            <circle cx="200" cy="106" r="5" fill="#0f766e"/><circle cx="462" cy="106" r="5" fill="#0f766e"/>
+            <text x="200" y="91" text-anchor="middle" font-weight="bold">X · MSB top plate</text><text x="462" y="91" text-anchor="middle" font-weight="bold">Y · LSB top plate</text>
+            <text x="306" y="77" text-anchor="middle">③ C<tspan baseline-shift="sub">B</tspan> + ΔC<tspan baseline-shift="sub">B</tspan></text>
+            <path d="M80 106V54h20m-20 0-24-14h-25" fill="none" stroke="#475569" stroke-width="2"/>
+            <text x="26" y="28">① V<tspan baseline-shift="sub">in</tspan> / track switch</text>
+            <path d="M200 106V53h41l39-19v38l-39-19" fill="none" stroke="#475569" stroke-width="2"/>
+            <text x="290" y="44">② Comparator + SAR timing</text>
+            <path d="M98 106v38m-12 0h24m-24 7h24m-12 0v30" fill="none" stroke="currentColor" stroke-width="2"/><text x="115" y="157">Cₚₓ</text><text x="98" y="199" text-anchor="middle">AC GND</text><path d="M234 106v38m-12 0h24m-24 7h24m-12 0v30" fill="none" stroke="currentColor" stroke-width="2"/><text x="251" y="157">Cₘ</text><text x="234" y="199" text-anchor="middle">MSB switches</text><path d="M445 106v38m-12 0h24m-24 7h24m-12 0v30" fill="none" stroke="currentColor" stroke-width="2"/><text x="462" y="157">Cₗ</text><text x="445" y="199" text-anchor="middle">LSB switches</text><path d="M570 106v38m-12 0h24m-24 7h24m-12 0v30" fill="none" stroke="currentColor" stroke-width="2"/><text x="587" y="157">Cₚᵧ</text><text x="570" y="199" text-anchor="middle">AC GND</text>
+            <text x="81" y="229">④ Node parasitics Cₚₓ / Cₚᵧ</text><text x="376" y="229">⑤ Unit ΔC / optional dummy</text>
+            <path d="M234 206v43h211v-43" fill="none" stroke="#b45309" stroke-width="1.6" stroke-dasharray="5 3"/>
+            <text x="340" y="271" fill="#92400e" text-anchor="middle">⑥ VREF / VCM / GND drivers · finite impedance and settling</text>
+          </g>
+        </svg>
+        <div class="fig-cap"><span class="zh">图：全差分 Split-CDAC 的一侧，示意 X、Y 在保持/转换期的两节点结构。底板驱动时序因开关方案而异；另一侧镜像，但失配不必相同。</span><span class="en">One half of the differential Split-CDAC: two top-plate nodes in hold/conversion. Bottom-plate timing depends on the switching scheme; the other half is mirrored, not necessarily matched.</span></div>
+      </div>
+      <ul>
+        <li><span class="zh">① <b>输入/采样：</b>驱动器白噪声和 1/f、开关 kT/C、信号相关 R<sub>on</sub>、有限采样时间、孔径抖动、注入与时钟馈通。</span><span class="en">① <b>Track path:</b> input-driver white/1/f noise, switch kT/C, signal-dependent R<sub>on</sub>, finite acquisition, aperture jitter, charge injection and clock feedthrough.</span></li>
+        <li><span class="zh">② <b>比较与判决：</b>比较器失调、热噪声与慢变失调、回踢、亚稳态及位周期不足；数字校准和冗余各有适用范围，不能恢复所有错误或消除采样热噪声。</span><span class="en">② <b>Decision:</b> comparator offset, thermal noise and slow offset fluctuations, kickback, metastability and inadequate bit time. Calibration and redundancy have finite scope and cannot remove sampled thermal noise.</span></li>
+        <li><span class="zh">③–⑤ <b>电容网络：</b>桥电容偏差和 X/Y 对地、互耦及布线寄生会改变位权或衰减。单位电容随机失配、梯度、电压系数和 dummy 接法都应进入提取模型；检查段间进位、DNL/INL 和缺码。</span><span class="en">③–⑤ <b>Capacitor network:</b> bridge error, X/Y shunt and coupling parasitics, and routing alter weights or attenuation. Include unit mismatch, gradients, voltage coefficients and dummy connection in the extracted model; check the segment carry, DNL/INL and missing codes.</span></li>
+        <li><span class="zh">⑥ <b>底板网络：</b>参考噪声、码型相关瞬态跌落、开关及布线阻抗造成的多时间常数建立误差；在每次实际判决时刻检查残差，不用单一 RC 代表所有码。</span><span class="en">⑥ <b>Bottom-plate network:</b> reference noise, code-dependent droop, and switch/interconnect impedance can create multiple settling time constants. Check residuals at actual decision instants rather than assuming one RC fits all codes.</span></li>
+      </ul>
+
 
       <div class="table-wrap">
         <table>
@@ -421,7 +448,7 @@
               <td class="col-math">1.02 pF</td>
               <td class="col-math">1.02 pF</td>
               <td class="col-math" style="color:#0f766e;font-weight:700;">256 C<sub>u</sub> (Min)</td>
-              <td><span class="zh">总面积最小；若工艺 C<sub>u</sub> = 16 fF 则 C<sub>samp</sub> = 2.05 pF 非常理想，带校准时极为常用</span><span class="en">Minimum total area; ideal if C<sub>u</sub> = 16 fF (C<sub>samp</sub> = 2.05 pF) with digital calibration</span></td>
+              <td><span class="zh">固定单位电容时阵列总电容最小；若 C<sub>u</sub>=16 fF，单端有效值约 2.05 pF，仍受下文的采样噪声约束。</span><span class="en">Smallest total bank capacitance at fixed unit size. At 16 fF/unit, about 2.05 pF effective per side still faces the noise limit below.</span></td>
             </tr>
             <tr style="background:#f0fdfa;">
               <td class="col-bold" style="color:#0f766e;">8 + 6 ★</td>
@@ -429,7 +456,7 @@
               <td class="col-math" style="color:#0f766e;font-weight:700;">2.05 pF</td>
               <td class="col-math">0.51 pF</td>
               <td class="col-math">320 C<sub>u</sub></td>
-              <td><span class="zh"><strong>14-bit 黄金配比</strong>：C<sub>u</sub>=8 fF 时刚好满足 kT/C 噪声，桥接误差压到低 6 位（Bit 5 仅 32 LSB），冗余位 + PN-LMS 轻松吸收</span><span class="en"><strong>14-bit sweet spot</strong>: hits 2 pF kT/C target at C<sub>u</sub>=8 fF, pushes bridge error down to 32-LSB weight (easily absorbed by DEC + PN-LMS)</span></td>
+              <td><span class="zh"><b>8 fF 单位电容的候选方案：</b>单端 2.048 pF 时，差分采样热噪声约 63.60 &micro;V RMS，高于 14-bit 量化噪声。校准可修正可观测的静态权重误差，不能消除这部分热噪声。</span><span class="en"><b>Candidate at 8 fF/unit:</b> 2.048 pF effective per side gives about 63.60 &micro;V RMS differential sampling noise, higher than 14-bit quantization noise. Calibration can correct observable static weights, not this thermal noise.</span></td>
             </tr>
             <tr>
               <td class="col-bold">9 + 5</td>
@@ -437,7 +464,7 @@
               <td class="col-math">4.10 pF</td>
               <td class="col-math">0.26 pF</td>
               <td class="col-math">544 C<sub>u</sub></td>
-              <td><span class="zh">热噪声极低（适合 15–16 bit），但 50 MS/s 下 4 pF 对自举开关和参考源驱动压力显著增大</span><span class="en">Ultra-low thermal noise (15–16 bit), but 4 pF stresses S&amp;H switch and V<sub>ref</sub> driver at 50 MS/s</span></td>
+              <td><span class="zh">单端约 4.096 pF 时热噪声约 44.97 &micro;V RMS，仍略高于本例的 14-bit 量化噪声；更大的负载也要验证开关和参考源的建立时间。</span><span class="en">About 4.096 pF effective per side gives 44.97 &micro;V RMS thermal noise, still above this example's 14-bit quantization noise. Verify switch and reference settling under the heavier load.</span></td>
             </tr>
           </tbody>
         </table>
@@ -543,9 +570,16 @@
           SNR<sub>tot</sub> = 10 log<sub>10</sub><span class="frac"><span class="num">V<sub>FS</sub><sup>2</sup> / 8</span><span class="den">v<sub>n,tot</sub><sup>2</sup></span></span> &nbsp;[dB]
         </div>
         <div class="formula-vars">
-          <span class="zh"><strong>四项噪声物理含义：</strong>① <b>&Delta;<sup>2</sup>/12</b>（量化噪声，&Delta; = V<sub>FS</sub>/2<sup>N</sup> [V] 为 1 LSB）；② <b>2k<sub>B</sub>T/C<sub>tot</sub></b>（全差分采样热噪声，k<sub>B</sub>T &approx; 4.14&times;10<sup>&minus;21</sup> J，C<sub>tot</sub> [F] 为单端总电容，分辨率每增 1 bit 电容需翻 4 倍！）；③ <b>v<sub>n,cmp</sub><sup>2</sup></b>（StrongARM 比较器输入参考噪声方差 [V<sup>2</sup>]）；④ <b>时钟孔径抖动噪声</b>（随输入频率 f<sub>in</sub> [Hz] 与采样时钟抖动 t<sub>j,rms</sub> [s] 平方增长，高速高精 ADC 必须配极低抖动 PLL 时钟！）。</span>
-          <span class="en"><strong>Four Noise Terms [V<sup>2</sup>]:</strong> (1) <b>&Delta;<sup>2</sup>/12</b> quantization noise (&Delta; = V<sub>FS</sub>/2<sup>N</sup> [V]); (2) <b>2k<sub>B</sub>T/C<sub>tot</sub></b> differential sampling thermal noise (4&times; larger C<sub>tot</sub> per extra thermal-limited bit); (3) <b>v<sub>n,cmp</sub><sup>2</sup></b> dynamic comparator input-referred noise; (4) <b>aperture jitter noise</b> scaling with (f<sub>in</sub> &middot; t<sub>j,rms</sub>)<sup>2</sup> — directly linking SAR ADC ENOB to PLL clock jitter!</span>
+          <span class="zh"><strong>四项噪声物理含义：</strong>① <b>&Delta;<sup>2</sup>/12</b>（量化噪声，&Delta; = V<sub>FS</sub>/2<sup>N</sup> [V] 为 1 LSB）；② <b>2k<sub>B</sub>T/C<sub>tot</sub></b>（全差分采样热噪声，k<sub>B</sub>T &approx; 4.14&times;10<sup>&minus;21</sup> J，C<sub>tot</sub> [F] 为该采样相位的单端有效采样电容（两侧独立且充分建立），分辨率每增 1 bit 电容需翻 4 倍！）；③ <b>v<sub>n,cmp</sub><sup>2</sup></b>（StrongARM 比较器输入参考噪声方差 [V<sup>2</sup>]）；④ <b>时钟孔径抖动噪声</b>（随输入频率 f<sub>in</sub> [Hz] 与采样时钟抖动 t<sub>j,rms</sub> [s] 平方增长，高速高精 ADC 必须配极低抖动 PLL 时钟！）。</span>
+          <span class="en"><strong>Four Noise Terms [V<sup>2</sup>]:</strong> (1) <b>&Delta;<sup>2</sup>/12</b> quantization noise (&Delta; = V<sub>FS</sub>/2<sup>N</sup> [V]); (2) <b>2k<sub>B</sub>T/C<sub>tot</sub></b> differential sampling thermal noise for independent, fully settled sides; C<sub>tot</sub> is effective capacitance per side (4&times; larger C<sub>tot</sub> per extra thermal-limited bit); (3) <b>v<sub>n,cmp</sub><sup>2</sup></b> dynamic comparator input-referred noise; (4) <b>aperture jitter noise</b> scaling with (f<sub>in</sub> &middot; t<sub>j,rms</sub>)<sup>2</sup> — directly linking SAR ADC ENOB to PLL clock jitter!</span>
         </div>
+      </div>
+
+      <div class="card teal" id="sar-noise-worked">
+        <div class="card-title"><span class="zh">算例：14-bit、2.4 Vpp 差分、300 K</span><span class="en">Worked example: 14 bits, 2.4 Vpp differential, 300 K</span></div>
+        <p><span class="zh">假设差分两侧独立、采样充分建立、每侧有效采样电容为 2.048 pF。1 LSB = 2.4/2<sup>14</sup> = 146.48 &micro;V。量化噪声 &sigma;<sub>q</sub> = LSB/&radic;12 = 42.29 &micro;V RMS；差分采样热噪声 &sigma;<sub>th</sub> = &radic;(2k<sub>B</sub>T/C<sub>samp</sub>) = 63.60 &micro;V RMS。</span><span class="en">Assume independent sides, fully settled sampling, and 2.048 pF effective sampling capacitance per side. 1 LSB = 2.4/2<sup>14</sup> = 146.48 &micro;V. Quantization noise &sigma;<sub>q</sub> = LSB/&radic;12 = 42.29 &micro;V RMS; differential sampling noise &sigma;<sub>th</sub> = &radic;(2k<sub>B</sub>T/C<sub>samp</sub>) = 63.60 &micro;V RMS.</span></p>
+        <p><span class="zh">均方根合成得到 76.37 &micro;V RMS。满幅正弦 RMS = 2.4/&radic;8 = 0.84853 V，因此 <b>SNR = 80.91 dB，噪声限制下的 ENOB ≈ 13.15 bit</b>。这只是两项噪声模型，不是实测 SNDR，也不含比较器、抖动、失配或建立误差。</span><span class="en">The root-sum-square is 76.37 &micro;V RMS. A full-scale sine is 2.4/&radic;8 = 0.84853 V RMS, so <b>SNR = 80.91 dB and noise-limited ENOB ≈ 13.15 bits</b>. This is a two-term estimate, not measured SNDR; comparator noise, jitter, mismatch and settling error are excluded.</span></p>
+        <p><span class="zh">要让热噪声与量化噪声相等，单端电容约需 <b>4.63 pF</b>，此时合计仍比纯量化噪声低 3.01 dB 的 SNR。这个交点不是设计指标；电容应由目标 SNDR 和分配给采样的噪声方差反推。</span><span class="en">Thermal noise equals quantization noise at about <b>4.63 pF per side</b>; combined SNR is still 3.01 dB below the quantization-only limit. This crossover is not a design target: size the capacitance from target SNDR and the variance allocated to sampling.</span></p>
       </div>
 
       <hr style="border:none;border-top:1px solid #e2e8f0;margin:22px 0 18px;">
@@ -555,65 +589,27 @@
         <span class="en">4.1 Quantization, Thermal &amp; Flicker (1/f) Noise: Spectral &amp; Time-Domain Impact on ADC Output</span>
       </h3>
 
-      <!-- Figure 3b: Output FFT Noise Fingerprints + Stage-by-Stage Noise Weighting SVG -->
-      <div class="diagram-box" style="background:#ffffff;">
-        <svg viewBox="0 0 700 198" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Microsoft YaHei, sans-serif">
-          <!-- Left panel: Output FFT Noise Fingerprints -->
-          <rect x="6" y="4" width="350" height="188" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <text x="181" y="19" font-size="8.4" font-weight="700" fill="#1e3a8a" text-anchor="middle">ADC Output Spectrum: Noise Fingerprints [dBFS/Hz]</text>
-          <rect x="48" y="28" width="296" height="126" fill="#f8fafc" stroke="#cbd5e1" stroke-width="0.9"/>
-          <g font-size="7" fill="#475569" text-anchor="end">
-            <text x="43" y="33">0</text><text x="43" y="75">-60</text><text x="43" y="117">-120</text><text x="43" y="153">-160</text>
-          </g>
-          <text x="16" y="91" font-size="7.5" font-weight="700" fill="#1e3a8a" text-anchor="middle" transform="rotate(-90 16 91)">Output PSD [dBFS/Hz]</text>
-          <!-- Flat Thermal + Quantization white floor at y=132 -->
-          <line x1="48" y1="132" x2="344" y2="132" stroke="#2563eb" stroke-width="1.6" stroke-dasharray="4,2"/>
-          <text x="338" y="145" font-size="7" font-weight="700" fill="#2563eb" text-anchor="end">Thermal + Quant. White Floor</text>
-          <!-- Flicker 1/f rise near DC -->
-          <path d="M 50,72 Q 64,116 112,130 L 344,132" fill="none" stroke="#7c3aed" stroke-width="2.2"/>
-          <text x="76" y="84" font-size="7.1" font-weight="700" fill="#6d28d9">Flicker (1/f)</text>
-          <text x="76" y="94" font-size="6.6" fill="#6d28d9">DC drift / skirt</text>
-          <!-- Signal tone at x=212 with V_ref multiplicative 1/f skirt -->
-          <path d="M 184,132 Q 204,128 210,104 L 212,34 L 214,104 Q 220,128 240,132" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>
-          <line x1="212" y1="34" x2="212" y2="132" stroke="#1e3a8a" stroke-width="2"/>
-          <text x="212" y="46" font-size="7.2" font-weight="700" fill="#1e3a8a" text-anchor="start"> f_in</text>
-          <text x="242" y="106" font-size="6.9" font-weight="700" fill="#b45309">V_ref 1/f skirt</text>
-          <text x="242" y="116" font-size="6.4" fill="#b45309">(multiplicative!)</text>
-          <g font-size="7" fill="#475569">
-            <text x="48" y="164" text-anchor="start">DC (0)</text><text x="196" y="164" text-anchor="middle">f_c (1/f corner)</text><text x="344" y="164" text-anchor="end">f_s / 2</text>
-          </g>
-          <text x="196" y="179" font-size="7.5" font-weight="700" fill="#334155" text-anchor="middle">Output Frequency f [Hz]</text>
-
-          <!-- Right panel: Stage-by-Stage Input-Referred Noise Weighting -->
-          <rect x="366" y="4" width="328" height="188" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
-          <text x="530" y="19" font-size="8.4" font-weight="700" fill="#0f766e" text-anchor="middle">Stage-by-Stage Input-Referred Noise Weight</text>
-          <!-- 5 horizontal bars representing noise transfer gain to ADC output -->
-          <g font-size="7.3" font-weight="700" fill="#334155">
-            <text x="376" y="48">1. S&amp;H / Buffer</text>
-            <rect x="468" y="37" width="180" height="16" rx="3" fill="#dc2626"/>
-            <text x="558" y="48" fill="#ffffff" text-anchor="middle">100% (1× Direct · Unrecoverable)</text>
-
-            <text x="376" y="78">2. V_ref Buffer</text>
-            <rect x="468" y="67" width="142" height="16" rx="3" fill="#d97706"/>
-            <text x="539" y="78" fill="#ffffff" text-anchor="middle">(V_in/V_ref)² Multiplicative</text>
-
-            <text x="376" y="108">3. MSB Comp</text>
-            <rect x="468" y="97" width="44" height="16" rx="3" fill="#94a3b8"/>
-            <text x="518" y="108" fill="#0f766e" text-anchor="start">Absorbed by Redundancy (DEC)!</text>
-
-            <text x="376" y="138">4. LSB Comp</text>
-            <rect x="468" y="127" width="180" height="16" rx="3" fill="#2563eb"/>
-            <text x="558" y="138" fill="#ffffff" text-anchor="middle">100% (1× Final Decision Floor)</text>
-
-            <text x="376" y="168">5. Stage-2 SAR</text>
-            <rect x="468" y="157" width="28" height="16" rx="3" fill="#0f766e"/>
-            <text x="502" y="168" fill="#0f766e" text-anchor="start">Attenuated by 1/G² (Pipeline-SAR)</text>
+      <!-- Figure 3b: conceptual 1/f signatures -->
+      <div class="diagram-box" id="sar-flicker-figure">
+        <svg viewBox="0 0 660 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Conceptual additive flicker and reference modulation spectra, not measured data" font-family="Inter, Arial, sans-serif">
+          <rect width="660" height="220" rx="12" fill="#f8fafc"/>
+          <g fill="#0f172a" font-size="13">
+            <text x="173" y="25" text-anchor="middle" font-weight="bold">A · Additive noise (log f)</text>
+            <text x="495" y="25" text-anchor="middle" font-weight="bold">B · Reference gain modulation</text>
+            <path d="M55 43v124h255M373 43v124h251" fill="none" stroke="#64748b" stroke-width="1.4"/>
+            <path d="M55 142h255m63 0h251" fill="none" stroke="#2563eb" stroke-dasharray="6 4"/>
+            <path d="M57 57L166 142" fill="none" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5 3"/>
+            <path d="M57 55C107 92 140 122 163 130S225 142 310 142" fill="none" stroke="#6d28d9" stroke-width="2.5"/>
+            <path d="M166 129v38" stroke="#64748b" stroke-dasharray="3 3"/><text x="166" y="186" text-anchor="middle">f_c</text>
+            <text x="16" y="109" transform="rotate(-90 16 109)" text-anchor="middle">PSD (relative)</text>
+            <text x="79" y="66" fill="#6d28d9">1/f</text><text x="296" y="156" text-anchor="end" fill="#1d4ed8">white floor</text>
+            <path d="M392 141Q449 141 490 94L497 68L504 94Q545 141 602 141" fill="none" stroke="#b45309" stroke-width="2.5"/>
+            <path d="M497 141V49" stroke="#0f766e" stroke-width="2"/><text x="497" y="186" text-anchor="middle">f_in</text>
+            <text x="547" y="91" fill="#92400e">sidebands</text>
+            <text x="330" y="207" text-anchor="middle" fill="#475569">Concept only · independent axes · not measured</text>
           </g>
         </svg>
-        <div class="fig-cap">
-          <span class="zh">图 3b：三种噪声在 ADC 输出频谱上的典型指纹（左，[dBFS/Hz] vs [Hz]）及 SAR/Pipeline-SAR 各级噪声折算到输入端的权重（右）</span>
-          <span class="en">Fig. 3b: Output spectral fingerprints of quantization, thermal, and 1/f noise (left, [dBFS/Hz] vs. [Hz]) and stage-by-stage input-referred noise weights (right)</span>
-        </div>
+        <div class="fig-cap"><span class="zh">图 3b：左为输入链或比较器等效慢变失调可能引起的基带 1/f 噪声；右为参考增益噪声调制输入基波时可能出现的裙边。两图坐标独立，不是同一条 ADC FFT，也不是实测数据。</span><span class="en">Fig. 3b: additive input-path or equivalent comparator-offset fluctuations can yield baseband flicker (left); reference gain noise can modulate the input tone (right). Independent axes; neither panel is a measured ADC FFT.</span></div>
       </div>
 
       <div class="grid-3">
@@ -626,17 +622,16 @@
         </div>
         <div class="card teal">
           <div class="card-title"><span class="zh">② 热噪声（Thermal / kT/C）</span><span class="en">2. Thermal (White) Noise</span></div>
-          <p><span class="zh"><b>物理本质：</b>采样开关导通电阻热噪声经宽带混叠折叠在 C<sub>tot</sub> 上（总方差严格为 <b>2k<sub>B</sub>T/C<sub>tot</sub></b>，与 R<sub>on</sub> 无关！）叠加比较器沟道热噪声。<br>
+          <p><span class="zh"><b>物理本质：</b>采样开关导通电阻热噪声经宽带混叠折叠在 C<sub>tot</sub> 上（充分建立、两侧独立时差分采样方差为 <b>2k<sub>B</sub>T/C<sub>tot</sub></b>；R<sub>on</sub> 仍决定建立时间）叠加比较器沟道热噪声。<br>
           <b>输出影响：</b>在 FFT 上形成贯穿全频段的<b>平坦白噪底</b>，直接拉低 SNR/ENOB；在直流码字直方图上表现为高斯<b>码字扩散（Code Spread）</b>，决定无噪声分辨率（NFR）。</span>
-          <span class="en"><b>Origin:</b> Switch resistance thermal noise aliased onto C<sub>tot</sub> (strictly <b>2k<sub>B</sub>T/C<sub>tot</sub></b>, independent of R<sub>on</sub>) plus comparator channel thermal noise.<br>
+          <span class="en"><b>Origin:</b> Switch resistance thermal noise aliased onto C<sub>tot</sub> (<b>2k<sub>B</sub>T/C<sub>tot</sub></b> for independent, fully settled sides; R<sub>on</sub> still affects acquisition) plus comparator channel thermal noise.<br>
           <b>Output Impact:</b> Raises the <b>flat wideband FFT noise floor</b> (cutting SNR/ENOB) and causes Gaussian <b>code spread</b> in DC histograms.</span></p>
         </div>
         <div class="card purple">
           <div class="card-title"><span class="zh">③ 闪烁噪声（Flicker / 1/f）</span><span class="en">3. Flicker (1/f) Noise</span></div>
-          <p><span class="zh"><b>物理本质：</b>MOSFET 栅氧界面陷阱俘获/释放载流子，PSD <b>S<sub>1/f</sub>(f) = K<sub>f</sub>/(C<sub>ox</sub>WLf)</b> [V<sup>2</sup>/Hz]。<br>
-          <b>输出影响：</b>在 FFT 低频端形成 <b>1/f 翘尾</b>、时域表现为<b>慢速基线漂移</b>。纯无运放 SAR 采样开关 V<sub>DS</sub>&approx;0 几乎无 1/f，主要来自<b>输入/参考缓冲器与比较器输入对</b>（精密/NS-SAR 需用 <b>Chopping 斩波</b>或大 W&middot;L 消除）。</span>
-          <span class="en"><b>Origin:</b> Oxide-interface carrier trapping with PSD <b>S<sub>1/f</sub>(f) = K<sub>f</sub>/(C<sub>ox</sub>WLf)</b> [V<sup>2</sup>/Hz].<br>
-          <b>Output Impact:</b> Creates a <b>low-frequency 1/f skirt</b> near DC and slow baseline drift. Passive SAR switches (V<sub>DS</sub>&approx;0) add negligible 1/f; it comes mainly from <b>input/V<sub>ref</sub> buffers and comparator input pairs</b> (mitigated via <b>chopping</b> or large W&middot;L).</span></p>
+          <p><span class="zh"><b>模型：</b>用单边等效输入 PSD S(f)=S<sub>w</sub>+K/f<sup>&alpha;</sup>（&alpha;≈1）描述；K 和转角取决于 PDK、偏置与工作相位，不能跨拓扑套同一个 K<sub>f</sub>。&alpha;=1 时 f<sub>c</sub>=K/S<sub>w</sub>，带内闪烁噪声方差为 K ln(f<sub>H</sub>/f<sub>L</sub>)。f<sub>L</sub> 可由记录时长或系统高通确定，不从 DC 积分。</span><span class="en"><b>Model:</b> Use one-sided input-referred PSD S(f)=S<sub>w</sub>+K/f<sup>&alpha;</sup> (&alpha;≈1). K and the corner depend on device models, bias, and switching phase. For &alpha;=1, f<sub>c</sub>=K/S<sub>w</sub>; flicker integrates to variance K ln(f<sub>H</sub>/f<sub>L</sub>). Set the lower bound by observation time or the system high-pass; do not integrate from DC.</span></p>
+          <p><span class="zh"><b>SAR 中的路径：</b>输入缓冲器噪声随输入采样；比较器的低频失调可能跨位周期、跨转换相关，多数投票不能按独立白噪声的规律消除它。参考噪声可近似表现为乘性噪声。不能仅凭采样开关 V<sub>DS</sub>≈0 就忽略其贡献，应按实际时序评估折叠与调制。</span><span class="en"><b>SAR paths:</b> Input-buffer noise is sampled with the signal. Comparator offset fluctuations may correlate across decisions and conversions, so majority voting does not remove them like independent white noise. Reference noise can act as gain noise. Near-zero switch V<sub>DS</sub> alone does not establish negligible contribution; evaluate folding and modulation with the actual clocking.</span></p>
+          <p><span class="zh"><b>怎么验证：</b>固定输入做长记录，注明 PSD 单位、记录长度及积分频带；再改变正弦输入幅度，比较基波裙边与基带噪声。排除漂移、参考扰动和窗泄漏。斩波会产生纹波/杂散；自零可能折叠宽带噪声。</span><span class="en"><b>How to check:</b> Use a long fixed-input record and state PSD units, record length and integration band. Then vary sine amplitude and compare tone skirts and baseband noise. Check drift, reference disturbances and window leakage. Chopping can add ripple/spurs; auto-zero can fold wideband noise.</span> <a href="https://www.analog.com/en/resources/analog-dialogue/articles/zero-drift-operational-amps.html"><span class="zh">斩波与自零参考</span><span class="en">Chopping and auto-zero reference</span></a></p>
         </div>
       </div>
 
@@ -678,7 +673,7 @@
               <td class="col-bold"><span class="zh">第 4 级：StrongARM LSB 最终判决</span><span class="en">Stage 4: LSB Final Decision</span></td>
               <td><span class="zh">比较器热噪声 + 1/f 慢变失调</span><span class="en">Comp thermal + 1/f offset drift</span></td>
               <td class="col-math" style="color:#2563eb;font-weight:700;">1&times; (最终噪底)</td>
-              <td><span class="zh">最后 1–2 位已无后续纠错机会，<b>最终输出的比较器噪声几乎全由 LSB 判决决定</b>（而非 N 倍累加！）。高精度 SAR 可在最后 2 位采用 <b>Majority Voting（3–5 次多数表决）</b>将噪声再降 &radic;M 倍。</span><span class="en">No recovery remains at the LSB — <b>final comparator noise is set by the last cycle</b> (not N&times; summed!). High-ENOB SARs use <b>LSB majority voting</b> to cut noise by &radic;M.</span></td>
+              <td><span class="zh">最后一位没有后续判决纠错；实际比较器输入折算噪声也取决于前序判决、冗余窗口及误差相关性。多次判决只能抑制部分独立随机误差，不能消除相关的 1/f 失调。</span><span class="en">No later decision can correct the final bit. Input-referred comparator noise also depends on earlier decisions, redundancy margin and correlation. Repeated decisions can suppress some independent errors, not correlated 1/f offset.</span></td>
             </tr>
             <tr>
               <td class="col-bold"><span class="zh">第 5 级：Pipeline-SAR / NS-SAR 残差级</span><span class="en">Stage 5: Residue Amp &amp; Stage-2</span></td>

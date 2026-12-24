@@ -160,7 +160,7 @@
             </tr>
             <tr>
               <td><a href="#ch2"><strong>第二章：全流程设计实战——从系统架构到子模块闭环</strong></a></td>
-              <td>2.1 系统架构设计（LED48 48 通道驱动芯片）· 2.2.1 参考文献、Razavi-Bench 门控与 Analog Canvas 9,392 套电路库 · 2.2.2 Bandgap 教学清晰版原理图、公式与实测汇总 · <a href="#bg-closed-loop"><strong>2.2.3 独立 IP 验证闭环（全套 Spectre 仿真曲线与版图 Sign-Off）</strong></a> · <a href="#dfl"><strong>2.2.4 电路设计阶段的 DFL / DFM / DFT 前置协同</strong></a> · 2.3 子模块自主定制版图与系统级 IO 库集成</td>
+              <td>2.1 系统架构设计（LED48 48 通道驱动芯片）· 2.2.1 参考文献、Razavi-Bench 门控与 Analog Canvas 9,392 套电路库 · 2.2.2 Bandgap 教学清晰版原理图、公式与实测汇总 · <a href="#bg-closed-loop"><strong>2.2.3 独立 IP 验证闭环（全套 Spectre 仿真曲线与版图 Sign-Off）</strong></a> · <a href="#dfl"><strong>2.2.4 电路设计阶段的 DFL / DFM / DFT 前置协同</strong></a> · <a href="#top-fp"><strong>2.3 整片电路仿真与顶层版图布局（FP 规划、顶层版图 Skill 与细节处理）</strong></a></td>
               <td>65 分钟</td>
             </tr>
             <tr>
@@ -406,32 +406,75 @@
         </table>
       </div>
 
-      <h3>2.3 版图设计：子模块自主定制与系统级集成</h3>
-      <p><strong>子模块自主定制版图</strong>通过版图 Skill 将模拟匹配经验变为刚性约束：匹配管共质心/叉指阵列且共享源漏、5×5 PNP 共享集电极环、严禁单孔过孔、匹配电阻禁跨线并包覆完整保护环。<strong>系统级版图设计</strong>则将自主定制核心与调用现有成熟 IO 库（如四角电源转角单元 <code>IO4_PCORNERR_D5</code>）有机结合，构建 45° 切角单层连续闭合电源/地环路并按最大电流预留 2 倍余量。</p>
+      <h3 id="top-fp">2.3 整片电路仿真与顶层版图布局实战（侧重 FP、顶层 Skill 与细节处理）</h3>
+      <p>单个子模块通过验证只是起点，整颗模拟/混合信号芯片真正决定成败的，是<strong>整片系统级仿真闭环</strong>、<strong>芯片级布局规划（Floorplan，简称 FP）</strong>以及<strong>顶层版图 Skill 约束下的工程细节处理</strong>。</p>
 
-      <div class="grid-2">
-        <div class="fig-card">
-          <img src="assets/ai-analog/bandgap_v9_layout.png" alt="Bandgap DFL强化版定制版图 v9">
-          <div class="fig-caption">图 2-4：Bandgap（<code>led_bg</code>）最新 DFL 强化版定制版图（v9，0 单孔过孔，10 道连续保护环）</div>
-        </div>
-        <div class="fig-card">
-          <img src="assets/ai-analog/full_array_nominal.png" alt="LED48 48通道全阵列标称工况仿真结果">
-          <div class="fig-caption">图 2-5：LED48 48 通道全阵列标称工况系统级仿真结果</div>
-        </div>
+      <h4>2.3.1 整片电路仿真与系统级验证闭环</h4>
+      <p>在 54 个子模块各自通过单元级前仿后，将 POR、Bandgap、内部稳压、振荡器、过温保护、ISET 电流编程链路与 48 路恒流输出通道拼装进整片顶层网表，重点验证单模块在真实加载与电源/地耦合下不发生退化：</p>
+      <ul>
+        <li><strong>全局上电与启动握手链</strong>：验证 <code>POR → Bandgap START → READY → 内部稳压与偏置分发 → 48 通道使能</code> 的无竞争顺序建立；</li>
+        <li><strong>48 通道全阵列输出一致性</strong>：在标称与多工况下核对全部 48 路恒流通道的输出电流匹配度、压降裕量（Headroom）与通道间串扰；</li>
+        <li><strong>PWM 调光与满载功耗校验</strong>：评估全阵列开关切换时的电源轨瞬态压降与峰值电流，直接为顶层电源/地环路提供最大电流核算依据。</li>
+      </ul>
+      <div class="fig-card">
+        <img src="assets/ai-analog/full_array_nominal.png" alt="LED48 48通道全阵列标称工况仿真结果">
+        <div class="fig-caption">图 2-8：LED48 48 通道全阵列标称工况整片电路仿真结果（系统级启动与阵列输出一致性闭环）</div>
       </div>
 
+      <h4>2.3.2 整片 Floorplan（FP）规划与刚性尺寸守卫</h4>
+      <p>AI 参与顶层版图布局最怕“放任子模块自由膨胀，拼到最后塞不进芯片”。本项目在动手画任何子模块版图之前，即先冻结整片 <strong>FP 刚性契约</strong>：</p>
+      <ul>
+        <li><strong>锁定整片边界与数字预留窗</strong>：整片芯片尺寸严格守住 <code>3.35 × 2.10 mm</code> 红线，中央 <code>DIGITAL</code> 区域整块留空（零侵入、零跨占），为后续数字综合与自动布局布线预留规整窗口；</li>
+        <li><strong>先签核、后回装的刚性包络制度</strong>：为每个子模块提前分配长宽硬预算（例如 Bandgap <code>≤ 169.9 × 144.8 µm</code>、紧凑单通道 <code>≤ 116 × 635 µm</code>），54/54 子模块全部独立完成官方 Calibre LVS + DRC 签核后，再将全部 <strong>265 个实例零重叠回装</strong>进顶层；</li>
+        <li><strong>噪声/热隔离与走线走廊预留</strong>：48 路大电流输出通道沿芯片外围对称排布并就近对接输出焊盘，高灵敏模拟核心（Bandgap / ISET / 偏置）远离大功率热源与开关噪声源，同时在模块间预留四层加密跨模块信号走廊。</li>
+      </ul>
+      <div class="fig-card">
+        <a href="/led48/#layout" target="_blank" rel="noopener">
+          <img src="/led48/assets/die.svg?v=54" alt="LED48 3.35 x 2.10 mm 整片芯片 Floorplan 与顶层版图">
+        </a>
+        <div class="fig-caption">图 2-9：LED48 <code>3.35 × 2.10 mm</code> 整片 Floorplan 与顶层拼接版图（265 个实例零重叠回装，中央 DIGITAL 窗口严格留空，点击可进入互动版图浏览）</div>
+      </div>
+
+      <h4>2.3.3 顶层版图 Skill 约束体系与关键细节处理</h4>
+      <p>把资深版图工程师的顶层实战经验转化为 AI 必须遵守的<strong>顶层版图 Skill 规则</strong>，重点攻克五个最容易出隐患的工程细节：</p>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Bandgap 版图版本对比</th><th>签核通过版（<code>led48_sub_lvs_signoff</code>）</th><th>最新 DFL 强化版（<code>led48_bg_v9</code>）</th></tr>
+            <tr><th>顶层版图细节维度</th><th>顶层版图 Skill 刚性约束</th><th>LED48 实战落地效果与避坑要点</th></tr>
           </thead>
           <tbody>
-            <tr><td>总尺寸</td><td><code>150.1 × 138.1 µm</code></td><td><code>208.24 × 169.24 µm</code>（功能核心 <code>186.77 × 134.55 µm</code>）</td></tr>
-            <tr><td>结构与匹配特征</td><td>子模块面积收敛与全互联</td><td>147 个器件单元、9 个匹配组（共质心/叉指、源漏共享）、5×5 共享集电极 PNP、10 道连续保护环</td></tr>
-            <tr><td>过孔可靠性</td><td>满足基础连接规则</td><td><strong>0 单孔过孔</strong>（794 个 V1 / 402 个 V2 / 102 个 V3 均为多孔阵列）</td></tr>
-            <tr><td>物理验证状态</td><td><span class="badge badge-pass">官方 Calibre LVS 通过（无虚拟连接）+ 0 DRC</span></td><td>内部几何 0 短路/0 开路；<span class="badge badge-gap">官方 Calibre LVS/DRC 与 PEX 后仿待补跑</span></td></tr>
+            <tr>
+              <td><strong>1. 成熟 IO 库与四角转角单元复用</strong></td>
+              <td>外围 ESD/焊盘统一调用成熟 IO 库，芯片四角必须与专用电源转角单元（<code>IO4_PCORNERR_D5</code>）精确对齐衔接</td>
+              <td>避免 AI 自己“硬画直角方框”绕开转角单元；电源/地主环线宽与 <code>IO4_PCORNERR_D5</code> 金属接口等宽无缝对接，组成完整闭合环路</td>
+            </tr>
+            <tr>
+              <td><strong>2. 多电源域单层闭环与 45° 切角</strong></td>
+              <td>高压 <code>3.3～5 V</code>、模拟 <code>1.8 V</code>、数字 <code>1.8 V</code> 及对应地环须为<strong>单层固定宽度、无断点闭环</strong>（如 <code>M4</code> 做主电源环，<code>TM1</code> 专作 PAD 层），边角强制做 <strong>45° 切角</strong></td>
+              <td>杜绝 90° 尖角带来的电流密度集中与光刻应力，同时消除跨层跳线引入的额外寄生压降</td>
+            </tr>
+            <tr>
+              <td><strong>3. 最大电流与 2× EM 余量 + 零单孔</strong></td>
+              <td>依据整片最大工作电流核算顶层电源/地与 96 路功率输出线宽并强制预留 <strong>2 倍电迁移（EM）余量</strong>；全芯片跨层换层一律采用多孔过孔阵列</td>
+              <td>从源头消除大电流通道烧毁与单孔过孔开路风险（子模块如 Bandgap v9 同步做到 794 V1 / 402 V2 / 102 V3 全多孔、0 单孔）</td>
+            </tr>
+            <tr>
+              <td><strong>4. 信号接入层 0-DRC 与共享出口解耦</strong></td>
+              <td>顶层信号绕线前先做接入层官方 DRC 签核与图论出口门控，彻底清零必经共享出口后再进入全局布线</td>
+              <td>全部 96 路功率馈线与 2,387 个信号接入点实现 <strong>0 局域物理 DRC</strong>；清零 135 处共享出口后达成 315/315 静态可达，四层加密走廊协商绕线将冲突由 29,359 压降至 644（消除 97.8%）</td>
+            </tr>
+            <tr>
+              <td><strong>5. 子模块 DFL 规范与顶层无缝承接</strong></td>
+              <td>子模块自主定制阶段即落实共质心/叉指阵列、源漏共享、PNP 共享集电极环、匹配电阻禁跨线与完整保护环</td>
+              <td>子模块进顶层时无需破坏内部匹配即可直接端口引出，兼顾模块精度与顶层集成效率</td>
+            </tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="fig-card">
+        <img src="assets/ai-analog/bandgap_v9_layout.png" alt="Bandgap DFL强化版定制版图 v9">
+        <div class="fig-caption">图 2-10：子模块版图 Skill 落地样本——Bandgap（<code>led_bg</code>）v9 定制版图（147 器件单元、9 组匹配阵列、5×5 共享集电极 PNP、10 道连续保护环、0 单孔过孔）</div>
       </div>
     </article>
 

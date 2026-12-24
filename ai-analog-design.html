@@ -114,7 +114,7 @@
         <a href="#dfl">DFL/DFM/DFT</a>
         <a href="#ch3">03 能力边界</a>
         <a href="#ch4">04 人机协同</a>
-        <a href="#bg-closed-loop">05 Bandgap 闭环</a>
+        <a href="#bg-closed-loop">2.2.3 Bandgap IP 验证闭环</a>
       </nav>
     </div>
   </header>
@@ -253,7 +253,7 @@
         <div class="formula-eq">ΔV<sub>BE</sub> = (kT / q) · ln(N) &nbsp;&nbsp;(N = 8) &nbsp;&nbsp;·&nbsp;&nbsp; V<sub>REF</sub> = V<sub>BE</sub>(Q<sub>OUT</sub>) + K · (kT / q) · ln(N) &nbsp;&nbsp;·&nbsp;&nbsp; TC = [(V<sub>max</sub> − V<sub>min</sub>) / (V<sub>typ</sub> · ΔT)] × 10⁶ (ppm/°C)</div>
       </div>
 
-      <p>当前前仿阶段已完成 <strong>22 组 PVT 冷/热重启瞬态</strong>以及<strong>连续 DC 扫温、全 9 角 STB 环路稳定性、PSRR、输出噪声、5 ms 慢斜坡上电与负载阶跃</strong>全部 Spectre 表征（完整实测曲线与签核证据见 <a href="#bg-closed-loop"><strong>第五章 Bandgap 全流程闭环 →</strong></a>）：</p>
+      <p>当前前仿阶段已完成 <strong>22 组 PVT 冷/热重启瞬态</strong>以及<strong>连续 DC 扫温、全 9 角 STB 环路稳定性、PSRR、输出噪声、5 ms 慢斜坡上电与负载阶跃</strong>全部 Spectre 表征（完整曲线与 Sign-Off 证据详见下方 <a href="#bg-closed-loop"><strong>2.2.3 节独立 IP 验证闭环 ↓</strong></a>）：</p>
       <div class="table-wrap">
         <table>
           <thead>
@@ -263,17 +263,97 @@
             <tr><td>冷启动与掉电重启瞬态（22 组 PVT）</td><td><span class="badge badge-pass">已通过</span></td><td><strong>22/22 全部通过</strong>，稳态纹波 <code>&lt; 12.1 nV</code>，±1% 建立时间 <code>13.16 µs</code>（全角 <code>6.55～29.89 µs</code>）</td></tr>
             <tr><td>基准电压 <code>VREF</code> 与线性调整率</td><td><span class="badge badge-pass">已完成</span></td><td><code>tt/27°C/3.3V</code> 为 <strong><code>1.2336 V</code></strong>；全 11 角 <code>1.2116～1.2604 V</code>（未修调约 <code>±2.0%</code>）；线性调整率 <code>1.95 mV/V</code>（<code>3.0→5.0 V</code>）</td></tr>
             <tr><td>偏置电流 <code>IBIAS</code> 与总静态电流</td><td><span class="badge badge-pass">已完成</span></td><td><code>tt/27°C/3.3V</code>：<code>IBIAS = 15.80 µA</code>；<code>Itotal = 105.2 µA</code>（3.3 V 全角 <code>95.7～118.2 µA</code>）</td></tr>
-            <tr><td>连续 DC 扫温（<code>-40～125°C</code>，步长 2°C）</td><td><span class="badge badge-pass">已完成</span></td><td><code>tt</code> 温漂 <strong><code>75.58 ppm/°C</code></strong>（<code>ss: 95.65</code>，<code>ff: 68.09 ppm/°C</code>）· <a href="#bg-closed-loop">看曲线 →</a></td></tr>
-            <tr><td>AC / STB 环路稳定性（全 9 组 PVT）</td><td><span class="badge badge-pass">已通过</span></td><td><code>tt/27°C</code>：DC Gain <strong><code>78.22 dB</code></strong>、<code>UGF = 551.4 kHz</code>、<strong><code>PM = 86.20°</code></strong>、<strong><code>GM = 32.29 dB</code></strong>（全 9 角 <code>PM = 82.8°～89.4°</code>）· <a href="#bg-closed-loop">看波特图 →</a></td></tr>
-            <tr><td>电源抑制比（PSRR）与输出噪声 PSD</td><td><span class="badge badge-pass">已完成</span></td><td><code>tt</code> DC PSRR <strong><code>60.60 dB</code></strong>（<code>1 kHz: 46.45 dB</code>）；积分噪声 <code>10 Hz–100 kHz = 631.2 µVrms</code>（<code>1 Hz–10 MHz = 767.3 µVrms</code>）· <a href="#bg-closed-loop">看频谱 →</a></td></tr>
-            <tr><td>5 ms 慢斜坡上电与 <code>10 µA</code> 负载阶跃</td><td><span class="badge badge-pass">已完成</span></td><td>5 ms 慢斜坡（真实 POR）<strong>零死锁通过</strong>（<code>VREF = 1.2314 V</code>）；<code>10 µA</code> 直接脉冲跌落 <code>521.5 mV</code> 后稳定恢复 · <a href="#bg-closed-loop">看波形 →</a></td></tr>
+            <tr><td>连续 DC 扫温（<code>-40～125°C</code>，步长 2°C）</td><td><span class="badge badge-pass">已完成</span></td><td><code>tt</code> 温漂 <strong><code>75.58 ppm/°C</code></strong>（<code>ss: 95.65</code>，<code>ff: 68.09 ppm/°C</code>）· <a href="#bg-closed-loop">看曲线 ↓</a></td></tr>
+            <tr><td>AC / STB 环路稳定性（全 9 组 PVT）</td><td><span class="badge badge-pass">已通过</span></td><td><code>tt/27°C</code>：DC Gain <strong><code>78.22 dB</code></strong>、<code>UGF = 551.4 kHz</code>、<strong><code>PM = 86.20°</code></strong>、<strong><code>GM = 32.29 dB</code></strong>（全 9 角 <code>PM = 82.8°～89.4°</code>）· <a href="#bg-closed-loop">看波特图 ↓</a></td></tr>
+            <tr><td>电源抑制比（PSRR）与输出噪声 PSD</td><td><span class="badge badge-pass">已完成</span></td><td><code>tt</code> DC PSRR <strong><code>60.60 dB</code></strong>（<code>1 kHz: 46.45 dB</code>）；积分噪声 <code>10 Hz–100 kHz = 631.2 µVrms</code>（<code>1 Hz–10 MHz = 767.3 µVrms</code>）· <a href="#bg-closed-loop">看频谱 ↓</a></td></tr>
+            <tr><td>5 ms 慢斜坡上电与 <code>10 µA</code> 负载阶跃</td><td><span class="badge badge-pass">已完成</span></td><td>5 ms 慢斜坡（真实 POR）<strong>零死锁通过</strong>（<code>VREF = 1.2314 V</code>）；<code>10 µA</code> 直接脉冲跌落 <code>521.5 mV</code> 后稳定恢复 · <a href="#bg-closed-loop">看波形 ↓</a></td></tr>
             <tr><td>蒙特卡洛（MC）3σ 失配统计</td><td><span class="badge badge-gap">待专项补跑</span></td><td>模型库已核实含 <code>mc / bjt_mc / res_mc</code> 统计段，待建专项 200+ 次 MC 与修调定标网表</td></tr>
             <tr><td>寄生参数提取与后仿（PEX）</td><td><span class="badge badge-human">已跳过</span></td><td>按项目节奏跳过；且当前环境不含 Calibre xRC 规则文件与 <code>qrc</code> 可执行程序，如实标注</td></tr>
           </tbody>
         </table>
       </div>
 
-      <h4 id="dfl">2.2.3 电路设计阶段的 DFL / DFM / DFT 前置协同</h4>
+      <h4 id="bg-closed-loop">2.2.3 独立 IP 验证闭环：带隙基准（Bandgap <code>led_bg</code>）全套 Spectre 仿真与版图 Sign-Off</h4>
+      <p>本节作为完整独立的模拟 IP 验证闭环案例，集中呈现 <code>led_bg</code> 的全套 Spectre 实测曲线、全工艺角稳定性数据、版图物理签核（Sign-Off）证据以及未执行项的客观边界标注：</p>
+
+      <div class="fig-card">
+        <a href="assets/ai-analog/bg_tc_sweep.svg" target="_blank" rel="noopener">
+          <img src="assets/ai-analog/bg_tc_sweep.svg" alt="Bandgap DC 连续扫温曲线">
+        </a>
+        <div class="fig-caption">图 2-4：Bandgap（<code>led_bg</code>）在 SS / TT / FF 工艺角下的连续 DC 扫温曲线（<code>-40°C ～ 125°C</code>，步长 2°C @ 3.3 V）</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>工艺角</th><th>27°C 基准 <code>VREF</code></th><th>全温范围（-40～125°C）</th><th>峰值温度 <code>T_peak</code></th><th>实测温漂 <code>TC</code></th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>TT</strong></td><td><strong><code>1.2314 V</code></strong></td><td><code>1.2213 ～ 1.2367 V</code></td><td><code>125.0 °C</code></td><td><strong><code>75.58 ppm/°C</code></strong></td></tr>
+            <tr><td><strong>SS</strong></td><td><code>1.2439 V</code></td><td><code>1.2322 ～ 1.2518 V</code></td><td><code>125.0 °C</code></td><td><code>95.65 ppm/°C</code></td></tr>
+            <tr><td><strong>FF</strong></td><td><code>1.2223 V</code></td><td><code>1.2130 ～ 1.2268 V</code></td><td><code>122.0 °C</code></td><td><code>68.09 ppm/°C</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="fig-card">
+        <a href="assets/ai-analog/bg_stb_bode.svg" target="_blank" rel="noopener">
+          <img src="assets/ai-analog/bg_stb_bode.svg" alt="Bandgap STB 环路稳定性波特图">
+        </a>
+        <div class="fig-caption">图 2-5：AC / STB 环路稳定性波特图（运放输出 <code>PG</code> 插入 <code>iprobe</code>，<code>tt / 27°C / 3.3 V</code> 下 PM = 86.20°，GM = 32.29 dB）</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>工艺角 / 温度</th><th>DC 环路增益</th><th>单位增益带宽 <code>UGF</code></th><th>相位裕度 <code>PM</code></th><th>增益裕度 <code>GM</code></th><th>结论</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>tt / -40°C</code></td><td><code>82.28 dB</code></td><td><code>650.13 kHz</code></td><td><code>89.43°</code></td><td><code>29.63 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
+            <tr><td><strong><code>tt / 27°C</code></strong></td><td><strong><code>78.22 dB</code></strong></td><td><strong><code>551.43 kHz</code></strong></td><td><strong><code>86.20°</code></strong></td><td><strong><code>32.29 dB</code></strong></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
+            <tr><td><code>tt / 125°C</code></td><td><code>73.22 dB</code></td><td><code>465.56 kHz</code></td><td><code>83.20°</code></td><td><code>24.34 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
+            <tr><td><code>ss / -40°C</code></td><td><code>82.52 dB</code></td><td><code>490.29 kHz</code></td><td><code>89.36°</code></td><td><code>30.82 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
+            <tr><td><code>ss / 27°C</code></td><td><code>78.62 dB</code></td><td><code>416.00 kHz</code></td><td><code>86.24°</code></td><td><code>32.20 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
+            <tr><td><code>ss / 125°C</code></td><td><code>73.90 dB</code></td><td><code>351.48 kHz</code></td><td><code>83.34°</code></td><td><code>24.13 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
+            <tr><td><code>ff / -40°C</code></td><td><code>81.50 dB</code></td><td><code>852.54 kHz</code></td><td><code>89.03°</code></td><td><code>29.14 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
+            <tr><td><code>ff / 27°C</code></td><td><code>77.22 dB</code></td><td><code>722.19 kHz</code></td><td><code>85.81°</code></td><td><code>31.55 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
+            <tr><td><code>ff / 125°C</code></td><td><code>71.83 dB</code></td><td><code>607.35 kHz</code></td><td><code>82.83°</code></td><td><code>24.12 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="fig-card">
+        <a href="assets/ai-analog/bg_psrr_noise.svg" target="_blank" rel="noopener">
+          <img src="assets/ai-analog/bg_psrr_noise.svg" alt="Bandgap PSRR 与输出噪声频谱">
+        </a>
+        <div class="fig-caption">图 2-6：左图 PSRR 频响（<code>tt</code> DC = 60.60 dB，1 kHz = 46.45 dB）；右图输出噪声 PSD（<code>10 Hz–100 kHz = 631.2 µVrms</code>，<code>1 Hz–10 MHz = 767.3 µVrms</code>）</div>
+      </div>
+
+      <div class="fig-card">
+        <a href="assets/ai-analog/bg_startup_load_tran.svg" target="_blank" rel="noopener">
+          <img src="assets/ai-analog/bg_startup_load_tran.svg" alt="Bandgap 慢斜坡上电与负载阶跃瞬态">
+        </a>
+        <div class="fig-caption">图 2-7：左图 5 ms 慢斜坡上电（真实 POR 驱动，零死锁通过）；右图未缓冲 <code>VREF</code> 直接抽载 <code>10 µA</code> 阶跃（跌落 521.5 mV、撤载过冲 22.3 mV 并恢复至 1.2314 V，定量印证其高阻内部基准定位）</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>IP 版图 Sign-Off 签核证据</th><th>官方 Sign-Off 签核版（<code>led48_sub_lvs_signoff / led_bg</code>）</th><th>最新 DFL 强化版（<code>led48_bg_v9 / led_bg</code>）</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>物理尺寸与面积预算</td><td><code>150.1 × 138.1 µm</code>（预算 <code>169.9 × 144.8 µm</code>，<span class="badge badge-pass">预算内通过</span>）</td><td><code>208.24 × 169.24 µm</code>（核心 <code>186.77 × 134.55 µm</code>）</td></tr>
+            <tr><td>GDS 导出（strmout）</td><td><span class="badge badge-pass">0 错误</span></td><td>内部检查 0 短路 / 0 开路</td></tr>
+            <tr><td>官方 Calibre LVS</td><td><span class="badge badge-pass">CORRECT</span>（禁用虚拟连接，原理图 188 / 版图 203 器件化简完全一致）</td><td><span class="badge badge-gap">待补跑官方 Calibre LVS</span></td></tr>
+            <tr><td>官方 Calibre DRC</td><td><span class="badge badge-pass">局域物理 DRC = 0</span>（芯片级密度/密封环规则归属顶层签核）</td><td><span class="badge badge-gap">待补跑官方 Calibre DRC</span></td></tr>
+            <tr><td>未执行 / 受限项标注</td><td colspan="2"><strong>蒙特卡洛 3σ</strong>：已核实模型库含 <code>mc / bjt_mc / res_mc</code> 统计段，标注为待建专项 200+ 次统计网表；<strong>PEX 后仿</strong>：按项目节奏跳过，且当前环境无 Calibre xRC 规则文件与 <code>qrc</code> 可执行程序。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout-note">
+        <strong>IP 闭环结论</strong>
+        至此，Bandgap（<code>led_bg</code>）作为独立模拟 IP 已完整打通“电路架构 → 全套 Spectre 实测表征（22 组 PVT 瞬态 + 连续扫温 TC + 全 9 角 STB 稳定性 + PSRR + 噪声 + 慢斜坡与负载瞬态）→ 官方 Calibre LVS <code>CORRECT</code> &amp; <code>0</code> 局域物理 DRC 签核与 v9 零单孔 DFL 迭代”的工程闭环。
+      </div>
+
+      <h4 id="dfl">2.2.4 电路设计阶段的 DFL / DFM / DFT 前置协同</h4>
       <p>在 AI 辅助模拟设计中，必须在<strong>电路设计与网表阶段就把 DFL / DFM / DFT 规则前置固化</strong>，避免前端参数不合理导致后端面积暴涨、匹配恶化或量产无法修调测试：</p>
       <div class="table-wrap">
         <table>
@@ -450,123 +530,6 @@
       <div class="callout-note">
         <strong>讲师口播要点（总结寄语）</strong>
         AI 时代，模拟芯片设计的护城河并没有消失，而是发生了迁移——过去看谁手动画得快、谁个人记住的经验多；未来看哪支团队能最快把自己的电路直觉、版图红线和验证标准，变成 AI 能听懂、能执行、能闭环的工程体系。
-      </div>
-    </article>
-
-    <!-- 第五章：独立 Bandgap 全流程闭环专题 -->
-    <article class="section-card" id="bg-closed-loop">
-      <h2>第五章（独立专题）：带隙基准（Bandgap <code>led_bg</code>）全流程设计、仿真与版图签核闭环</h2>
-      <p>本章将 LED48 芯片的核心模拟模块——带隙基准（<code>led_bg</code>）从<strong>电路设计 → 全套 Spectre 仿真表征 → 版图物理签核（Sign-Off）</strong>的完整过程、实测曲线与签核证据集中呈现；对于当前未执行或环境受限的验证项，同样如实标注原因。</p>
-
-      <h3>5.1 电路设计架构与核心公式</h3>
-      <p>模块对外端口为 <code>VCC_AON / AGND / START / VREF / IBIAS / READY</code>。核心采用共衬底垂直 PNP（<code>1:8</code> 面积比 + 输出路 + 虚拟匹配管，构成 <code>5×5</code> 规则阵列）配合 PMOS 输入两级米勒补偿运放强制钳位 <code>V(X1) = V(X8)</code>，由三路匹配共源共栅镜像输出基准电压 <code>VREF</code> 与偏置电流 <code>IBIAS</code>，并集成 <code>START</code> 使能/关断放电（<code>MSUP / MDIS / MREADYCLR</code>）、瞬态启动注入（<code>MSTART + R_START</code>）及粗略 <code>READY</code> 指示。</p>
-      <div class="fig-card">
-        <a href="assets/ai-analog/bandgap_led_bg_intuitive.svg" target="_blank" rel="noopener">
-          <img src="assets/ai-analog/bandgap_led_bg_intuitive.svg" alt="LED48 Bandgap 教学清晰版原理图">
-        </a>
-        <div class="fig-caption">图 5-1：带隙基准（<code>led_bg</code>）四大功能分区原理图（内置物理公式与标称指标）</div>
-      </div>
-
-      <h3>5.2 全套 Spectre 前仿表征过程与实测结果</h3>
-      <p>除原有 <strong>22 组 PVT 冷启动与 0.7 V 掉电重启瞬态</strong>（全部通过，稳态纹波 <code>&lt; 12.1 nV</code>，±1% 建立时间 <code>6.55～29.89 µs</code>，线性调整率 <code>1.95 mV/V</code>，<code>Itotal = 105.2 µA</code>）外，我们在远端 EDA 服务器上进一步补跑完成了 <strong>DC 连续扫温、全 9 组 PVT 环路稳定性（STB）、PSRR 频响、输出噪声 PSD、5 ms 慢斜坡启动与 10 µA 直接负载阶跃瞬态</strong>全部 Spectre 前仿表征：</p>
-
-      <h4>1）DC 连续扫温曲线（<code>-40°C ～ 125°C</code>，步长 <code>2°C</code> @ <code>3.3 V</code>）</h4>
-      <div class="fig-card">
-        <a href="assets/ai-analog/bg_tc_sweep.svg" target="_blank" rel="noopener">
-          <img src="assets/ai-analog/bg_tc_sweep.svg" alt="Bandgap DC 连续扫温曲线">
-        </a>
-        <div class="fig-caption">图 5-2：Bandgap（<code>led_bg</code>）在 SS / TT / FF 工艺角下的连续 DC 扫温曲线</div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>工艺角</th><th>27°C 基准 <code>VREF</code></th><th>全温范围（-40～125°C）</th><th>峰值温度 <code>T_peak</code></th><th>实测温漂 <code>TC</code></th></tr>
-          </thead>
-          <tbody>
-            <tr><td><strong>TT</strong></td><td><strong><code>1.2314 V</code></strong></td><td><code>1.2213 ～ 1.2367 V</code></td><td><code>125.0 °C</code></td><td><strong><code>75.58 ppm/°C</code></strong></td></tr>
-            <tr><td><strong>SS</strong></td><td><code>1.2439 V</code></td><td><code>1.2322 ～ 1.2518 V</code></td><td><code>125.0 °C</code></td><td><code>95.65 ppm/°C</code></td></tr>
-            <tr><td><strong>FF</strong></td><td><code>1.2223 V</code></td><td><code>1.2130 ～ 1.2268 V</code></td><td><code>122.0 °C</code></td><td><code>68.09 ppm/°C</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h4>2）AC / STB 环路稳定性（运放输出 <code>PG</code> 插入 <code>iprobe</code>，全 9 组 PVT @ <code>3.3 V</code>）</h4>
-      <div class="fig-card">
-        <a href="assets/ai-analog/bg_stb_bode.svg" target="_blank" rel="noopener">
-          <img src="assets/ai-analog/bg_stb_bode.svg" alt="Bandgap STB 环路稳定性波特图">
-        </a>
-        <div class="fig-caption">图 5-3：Bandgap（<code>led_bg</code>）环路稳定性波特图（<code>tt / 27°C / 3.3 V</code>，PM = 86.20°，GM = 32.29 dB）</div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>工艺角 / 温度</th><th>DC 环路增益</th><th>单位增益带宽 <code>UGF</code></th><th>相位裕度 <code>PM</code></th><th>增益裕度 <code>GM</code></th><th>结论</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><code>tt / -40°C</code></td><td><code>82.28 dB</code></td><td><code>650.13 kHz</code></td><td><code>89.43°</code></td><td><code>29.63 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
-            <tr><td><strong><code>tt / 27°C</code></strong></td><td><strong><code>78.22 dB</code></strong></td><td><strong><code>551.43 kHz</code></strong></td><td><strong><code>86.20°</code></strong></td><td><strong><code>32.29 dB</code></strong></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
-            <tr><td><code>tt / 125°C</code></td><td><code>73.22 dB</code></td><td><code>465.56 kHz</code></td><td><code>83.20°</code></td><td><code>24.34 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
-            <tr><td><code>ss / -40°C</code></td><td><code>82.52 dB</code></td><td><code>490.29 kHz</code></td><td><code>89.36°</code></td><td><code>30.82 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
-            <tr><td><code>ss / 27°C</code></td><td><code>78.62 dB</code></td><td><code>416.00 kHz</code></td><td><code>86.24°</code></td><td><code>32.20 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
-            <tr><td><code>ss / 125°C</code></td><td><code>73.90 dB</code></td><td><code>351.48 kHz</code></td><td><code>83.34°</code></td><td><code>24.13 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
-            <tr><td><code>ff / -40°C</code></td><td><code>81.50 dB</code></td><td><code>852.54 kHz</code></td><td><code>89.03°</code></td><td><code>29.14 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
-            <tr><td><code>ff / 27°C</code></td><td><code>77.22 dB</code></td><td><code>722.19 kHz</code></td><td><code>85.81°</code></td><td><code>31.55 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
-            <tr><td><code>ff / 125°C</code></td><td><code>71.83 dB</code></td><td><code>607.35 kHz</code></td><td><code>82.83°</code></td><td><code>24.12 dB</code></td><td><span class="badge badge-pass">稳定通过</span></td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h4>3）电源抑制比（PSRR）与输出噪声频谱（Noise PSD）</h4>
-      <div class="fig-card">
-        <a href="assets/ai-analog/bg_psrr_noise.svg" target="_blank" rel="noopener">
-          <img src="assets/ai-analog/bg_psrr_noise.svg" alt="Bandgap PSRR 与输出噪声频谱">
-        </a>
-        <div class="fig-caption">图 5-4：左图 PSRR 频响（<code>tt</code> DC = 60.60 dB，1 kHz = 46.45 dB）；右图输出噪声 PSD（<code>10 Hz–100 kHz = 631.2 µVrms</code>，<code>1 Hz–10 MHz = 767.3 µVrms</code>）</div>
-      </div>
-
-      <h4>4）5 ms 慢斜坡启动与 <code>10 µA</code> 直接负载阶跃瞬态</h4>
-      <div class="fig-card">
-        <a href="assets/ai-analog/bg_startup_load_tran.svg" target="_blank" rel="noopener">
-          <img src="assets/ai-analog/bg_startup_load_tran.svg" alt="Bandgap 慢斜坡上电与负载阶跃瞬态">
-        </a>
-        <div class="fig-caption">图 5-5：左图 5 ms 慢斜坡上电（真实 POR 驱动，零死锁通过）；右图未缓冲 <code>VREF</code> 直接抽载 <code>10 µA</code> 阶跃（跌落 521.5 mV、撤载过冲 22.3 mV 并恢复至 1.2314 V，定量印证其高阻内部基准定位）</div>
-      </div>
-
-      <h4>5）未执行 / 资料受限项诚实标注</h4>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>验证项目</th><th>当前状态</th><th>客观原因标注</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>蒙特卡洛（Monte Carlo）3σ 失配统计</td><td><span class="badge badge-gap">待专项补跑</span></td><td>已核实模型库含 <code>mc / bjt_mc / res_mc</code> 统计段，但当前前仿流程尚未构建 200+ 次蒙特卡洛统计与修调网表，量产修调定标前需补跑。</td></tr>
-            <tr><td>寄生参数提取与后仿（PEX + Post-Sim）</td><td><span class="badge badge-human">已跳过（环境受限）</span></td><td>按项目节奏跳过 PEX；且实测核查显示当前 180 nm 工艺套件不含 Calibre xRC 规则文件、服务器未部署 <code>qrc</code> 可执行环境，故不编造后仿数据。</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>5.3 版图实现与 Sign-Off 物理签核闭环</h3>
-      <div class="fig-card">
-        <img src="assets/ai-analog/bandgap_v9_layout.png" alt="Bandgap DFL强化版版图 v9">
-        <div class="fig-caption">图 5-6：Bandgap（<code>led_bg</code>）最新 DFL 强化版版图（v9：147 器件单元、9 组匹配阵列、5×5 共享集电极 PNP、10 道连续保护环、0 单孔过孔）</div>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>签核与结构维度</th><th>官方 Sign-Off 签核版（<code>led48_sub_lvs_signoff / led_bg</code>）</th><th>最新 DFL 强化版（<code>led48_bg_v9 / led_bg</code>）</th></tr>
-          </thead>
-          <tbody>
-            <tr><td>物理尺寸与面积预算</td><td><code>150.1 × 138.1 µm</code>（预算 <code>169.9 × 144.8 µm</code>，<span class="badge badge-pass">预算内通过</span>）</td><td><code>208.24 × 169.24 µm</code>（核心 <code>186.77 × 134.55 µm</code>）</td></tr>
-            <tr><td>GDS 导出（strmout）</td><td><span class="badge badge-pass">0 错误</span></td><td>内部检查 0 短路 / 0 开路</td></tr>
-            <tr><td>官方 Calibre LVS</td><td><span class="badge badge-pass">CORRECT</span>（禁用虚拟连接，原理图 188 / 版图 203 器件化简完全一致）</td><td><span class="badge badge-gap">待补跑官方 Calibre LVS</span></td></tr>
-            <tr><td>官方 Calibre DRC</td><td><span class="badge badge-pass">局域物理 DRC = 0</span>（芯片级密度/密封环规则归属顶层签核）</td><td><span class="badge badge-gap">待补跑官方 Calibre DRC</span></td></tr>
-            <tr><td>DFL 可靠性特征</td><td>完成子模块级面积收敛与全互联</td><td><strong>0 单孔过孔</strong>（794 V1 / 402 V2 / 102 V3 全多孔）、10 道完整保护环</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="callout-note">
-        <strong>闭环总结</strong>
-        至此，Bandgap（<code>led_bg</code>）完整打通了“电路架构与 DFL/DFM/DFT 前置 → 全套 Spectre 实测表征（22 组 PVT 瞬态 + 连续扫温 TC + 全 9 角 STB 稳定性 + PSRR + 噪声 + 慢斜坡与负载瞬态）→ 官方 Calibre LVS <code>CORRECT</code> &amp; <code>0</code> 局域物理 DRC 签核与 v9 零单孔 DFL 迭代”的工程闭环，并清晰标定了 MC 与 PEX 的边界。
       </div>
     </article>
 

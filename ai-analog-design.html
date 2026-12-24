@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 赋能模拟电路与版图设计：实战与认知 · zhongbo1127</title>
+  <meta name="description" content="以 48 通道 LED 驱动芯片与带隙基准（Bandgap）实战为蓝本，系统解析 AI 与传统模拟 EDA 工具链桥接、DFL/DFM/DFT 前置协同、前后端 12 步全流程 AI 能力评估与人机协同方法论。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif; }
+    .ai-page h2 { font-size: 22px; color: #0f172a; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+    .ai-page h3 { font-size: 17px; color: #1e3a8a; margin: 22px 0 10px; }
+    .ai-page h4 { font-size: 15px; color: #0f172a; margin: 16px 0 8px; }
+    .ai-page p { font-size: 14.5px; line-height: 1.75; color: #334155; margin-bottom: 12px; }
+    .ai-page ul, .ai-page ol { margin: 8px 0 14px 20px; color: #334155; font-size: 14.5px; line-height: 1.75; }
+    .ai-page li { margin-bottom: 6px; }
+    .ai-page code { font-family: "JetBrains Mono", monospace; font-size: 12.8px; background: #f1f5f9; color: #0f172a; padding: 1.5px 5px; border-radius: 4px; }
+    .callout-note {
+      background: #f8fafc;
+      border-left: 4px solid #2563eb;
+      border-radius: 0 10px 10px 0;
+      padding: 14px 18px;
+      margin: 18px 0 6px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #334155;
+    }
+    .callout-note strong { color: #1e40af; display: block; margin-bottom: 4px; }
+    .fig-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 18px 0;
+      text-align: center;
+    }
+    .fig-card img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 0 auto; }
+    .fig-caption { font-size: 13px; color: #64748b; margin-top: 10px; }
+    .fig-actions { margin-top: 10px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .flow-diagram {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+    .flow-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-top: 3px solid #2563eb;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .flow-box.purple { border-top-color: #7c3aed; }
+    .flow-box.emerald { border-top-color: #059669; }
+    .flow-box.amber { border-top-color: #d97706; }
+    .flow-box-title { font-size: 13.5px; font-weight: 700; color: #0f172a; margin-bottom: 6px; }
+    .flow-box p { font-size: 13px; line-height: 1.6; margin: 0; color: #475569; }
+    .badge {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-pass { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .badge-gap { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .badge-high { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-mid { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+    .badge-human { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .pipe-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0 18px;
+    }
+    @media (max-width: 900px) { .pipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .pipe-step {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 12.5px;
+      text-align: center;
+    }
+    .pipe-step strong { display: block; color: #1e3a8a; font-size: 12px; margin-bottom: 3px; }
+    .pipe-step.be strong { color: #065f46; }
+    .ai-page table td:first-child { font-weight: 600; color: #0f172a; }
+    @page { size: A4; margin: 14mm; }
+    @media print {
+      .topbar, .hero-actions, footer, .fig-actions { display: none !important; }
+      .section-card { box-shadow: none; border: none; padding: 0; margin: 14px 0; }
+      .fig-card, tr, h2, h3, .formula-box, .callout-note { break-inside: avoid; }
+      h2, h3 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>zhongbo1127 · Analog &amp; Mixed-Signal IC Blog</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="index.html">← 首页</a>
+        <a href="#ch1">01 工具与桥接</a>
+        <a href="#ch2">02 全流程实战</a>
+        <a href="#dfl">DFL/DFM/DFT</a>
+        <a href="#ch3">03 能力边界</a>
+        <a href="#ch4">04 人机协同</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="container">
+      <div class="kicker">AI + ANALOG &amp; MIXED-SIGNAL IC · TECHNICAL MONOGRAPH &amp; TRAINING</div>
+      <h1>AI 赋能模拟电路与版图设计：实战与认知专题</h1>
+      <p class="hero-lead">
+        以真实 48 通道 LED 驱动芯片（LED48）与带隙基准（Bandgap）闭环实战为蓝本，系统剖析 AI 智能体如何与传统商业模拟 EDA 桥接、前端电路阶段的 DFL/DFM/DFT 前置协同、传统前后端 12 步流程的 AI 能力边界，以及“规划-执行-监督”的人机协同落地方法论。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#ch2">查看 Bandgap 闭环实战 →</a>
+        <a class="btn" href="#ch3">查看前后端 12 步 AI 能力表 →</a>
+        <button class="btn" onclick="window.print()">打印 / 另存 A4 PDF</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="container ai-page">
+
+    <!-- 导读 -->
+    <article class="section-card" id="overview">
+      <h2>导读与核心定位</h2>
+      <p>本专题面向模拟/混合信号芯片设计工程师、版图工程师、EDA/CAD 工程师及技术管理者。我们不堆砌易过时的底层脚本语法，而是聚焦建立三层长期有效的技术认知：</p>
+      <ol>
+        <li><strong>看懂全局链路</strong>：传统模拟 EDA 工具链如何与大模型智能体安全、稳定地桥接在一起；</li>
+        <li><strong>建立技术直觉</strong>：AI 在系统架构、单子模块电路仿真、DFL/DFM/DFT 前置协同、定制版图与系统集成中各自能做到什么程度；</li>
+        <li><strong>明晰能力边界</strong>：逐环节客观评估传统前后端 12 步流程中“AI 能做多少、做得如何”，以及团队如何务实落地人机协同。</li>
+      </ol>
+      <div class="callout-note">
+        <strong>讲师口播要点（开场定位）</strong>
+        AI 工具和模型每季度都在高速迭代，死记某条命令很快就会过时。更重要的是建立一张清晰的全景图：在真实模拟芯片项目中，AI 到底是怎么接进 Virtuoso、Spectre 和 Calibre 的？它在 Bandgap 电路和版图上真实跑出了什么结果、卡在了什么地方？以及哪些事可以放心交给 AI，哪些底线必须由资深工程师来守。
+      </div>
+    </article>
+
+    <!-- 第一章 -->
+    <article class="section-card" id="ch1">
+      <h2>第一章：项目实战环境、工具链与 AI 桥接架构</h2>
+
+      <h3>1.1 宿主环境与远程协作链路</h3>
+      <p>模拟芯片研发天然属于“轻交互前端 + 重计算后端”的分布式架构。本项目将日常交互、AI 智能体编排与重度 EDA 仿真/物理验证解耦：</p>
+      <div class="flow-diagram">
+        <div class="flow-box">
+          <div class="flow-box-title">本地 Windows 控制端</div>
+          <p>工程师交互终端、AI 编排与执行智能体、本地参考电路库与领域 Skill 规范管理。</p>
+        </div>
+        <div class="flow-box purple">
+          <div class="flow-box-title">安全调度与桥接通道</div>
+          <p>虚拟专网 + SSH 自动化调度，负责网表下发、批处理任务提交、结构化日志与快照回传。</p>
+        </div>
+        <div class="flow-box emerald">
+          <div class="flow-box-title">远端 CentOS 7.9 EDA 服务器</div>
+          <p>运行 Cadence Virtuoso IC618、Spectre、Mentor Calibre 2018 与 KLayout 0.30.2 集群计算。</p>
+        </div>
+      </div>
+
+      <h3>1.2 AI 智能体协同体系与模型角色</h3>
+      <ul>
+        <li><strong>编排与监督审计智能体（Antigravity 编排器模式）</strong>：负责需求对齐、系统与子模块约束拆解、制定可量化规则，并在执行阶段持续审计结果、防止任务卡死。</li>
+        <li><strong>自动化执行智能体（OpenAI Codex CLI <code>0.177.1</code>）</strong>：后台模型配置为 <code>gpt-6.3-astra</code>（推理档位 <code>medium</code>），专门负责按规则生成仿真脚本、批量跑 PVT 工艺角、调用版图生成与检查接口。</li>
+        <li><strong>领域技能库（Skill）</strong>：将资深工程师的隐性经验（共质心匹配、禁止单孔过孔、完整保护环、仿真必测项清单等）固化为结构化约束文档，让 AI 每次动手前“先读规范再干活”。</li>
+      </ul>
+
+      <h3>1.3 Cadence 与 AI 之间的桥接层（Bridge）</h3>
+      <p>大模型本身不能直接用鼠标操作图形界面。让 AI 真正驱动传统模拟 EDA，核心在于构建一层稳定、可回溯的<strong>纯文本/命令行桥接层</strong>：</p>
+      <ul>
+        <li><strong>原理图与版图数据桥接</strong>：通过 OpenAccess（<code>OA</code>）数据库、<code>SKILL</code> 脚本接口及轻量命令行工具 <code>vcli</code>，将器件实例化、坐标对齐、打孔连线与视图注册转化为确定性命令行操作；</li>
+        <li><strong>仿真验证闭环桥接</strong>：通过 Spectre 批处理网表与结果解析脚本，将波形指标转化为 CSV/JSON 供 AI 自动判读；</li>
+        <li><strong>物理签核与几何预检桥接</strong>：通过 Calibre 命令行批处理回传 DRC/LVS 违规摘要，并利用 KLayout Python 接口在送签核前完成高速几何审计（单孔扫描、保护环核查）与可视化出图。</li>
+      </ul>
+
+      <h3>1.4 工具分工矩阵与主流替代方案（非绑定、可替换）</h3>
+      <p>本方法论的核心是“桥接思路与闭环架构”，不绑定单一商业软件，企业可按现有 License 与内网安全策略灵活替换：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>设计环节</th><th>本项目实战工具</th><th>常见主流替代方案（可按需替换）</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>AI 编排与执行智能体</td><td>Antigravity + Codex CLI（<code>gpt-6.3-astra</code>）</td><td>Claude Code、Cursor、Gemini CLI、企业私有化代码/推理模型</td></tr>
+            <tr><td>原理图与版图平台</td><td>Cadence Virtuoso <code>IC618</code></td><td>Synopsys Custom Compiler、华大九天 Aether、开源 Xschem / Magic</td></tr>
+            <tr><td>模拟电路仿真</td><td>Cadence Spectre</td><td>Synopsys HSPICE / FineSim、Siemens AFS、开源 ngspice</td></tr>
+            <tr><td>物理验证与寄生提取</td><td>Mentor Calibre <code>2018</code></td><td>Cadence PVS / Pegasus / Quantus、Synopsys IC Validator / StarRC、KLayout DRC/LVS</td></tr>
+            <tr><td>版图可视化与二次开发</td><td>KLayout <code>0.30.2</code> + Python</td><td>Virtuoso 内置 SKILL 审查、Calibre RVE / DESIGNrev</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout-note">
+        <strong>讲师口播要点（第一章小结）</strong>
+        不管是换成国内 EDA 平台还是企业私有化大模型，只要把中间这层“命令行 + 结构化报告回传”的桥接打通，整套人机协同架构就可以直接平移到任何团队的现有环境中。
+      </div>
+    </article>
+
+    <!-- 第二章 -->
+    <article class="section-card" id="ch2">
+      <h2>第二章：全流程设计实战——从系统架构到子模块闭环</h2>
+
+      <h3>2.1 系统架构设计（以 48 通道 LED 驱动芯片为例）</h3>
+      <p>进入晶体管级设计前，AI 协助完成从芯片顶层指标到子模块预算的定量拆解：明确划分电源与基准子系统（POR、Bandgap、LDO、OSC、OTP）、电流设定与分配链路（ISET）、48 路高匹配恒流输出通道、数字接口与外围 IO 保护环，并锁定启动握手时序（<code>POR → Bandgap START → READY → 后续模块使能</code>）与面积包络。</p>
+
+      <div class="grid-2">
+        <div class="fig-card">
+          <img src="assets/ai-analog/led48_system_arch.png" alt="48通道LED驱动芯片系统架构框图">
+          <div class="fig-caption">图 2-1：48 通道 LED 驱动芯片（LED48）系统架构框图</div>
+        </div>
+        <div class="fig-card">
+          <img src="assets/ai-analog/single_channel_loop.png" alt="单通道恒流驱动与反馈环路架构">
+          <div class="fig-caption">图 2-2：单通道恒流驱动与反馈环路架构示意</div>
+        </div>
+      </div>
+
+      <h3>2.2 单子模块电路设计与仿真闭环（以带隙基准 Bandgap <code>led_bg</code> 为例）</h3>
+
+      <h4>2.2.1 参考文献、推理门控与大型开源参考电路库</h4>
+      <p>为杜绝 AI“凭空编造拓扑”，电路设计阶段配置了三层知识底座：</p>
+      <ul>
+        <li><strong>Razavi-Bench 推理审查门控（<code>analog-razavi-gate</code>）</strong>：在尺寸计算与跑仿前强制审核电路工作区、反馈极性、启动防死锁机制与主导极点；</li>
+        <li><strong>大型本地离线参考电路库（Analog Canvas 全量库）</strong>：共收录 <strong>9,392 套</strong>完整模拟电路项目与原理图（校验 0 错误），整合 <code>AnalogGenie</code>（2,579）、社区上传（2,559）、<code>AnalogRetriever</code>（2,238）、<code>Image2Net</code>（1,182）、<code>AMS-Net</code>（734）与 <code>CircuitThink</code>（100），其中带隙基准相关参考电路达 <strong>566 套</strong>；</li>
+        <li><strong>经典模拟文献与设计知识图谱</strong>：结合 Brokaw / Banba 经典带隙架构、Razavi 模拟集成电路设计理论及内部沉淀的 <code>analog-wiki</code> 工艺角经验库。</li>
+      </ul>
+
+      <h4>2.2.2 Bandgap 教学清晰版原理图、公式与实测闭环</h4>
+      <div class="fig-card">
+        <a href="assets/ai-analog/bandgap_led_bg_intuitive.svg" target="_blank" rel="noopener">
+          <img src="assets/ai-analog/bandgap_led_bg_intuitive.svg" alt="LED48 带隙基准电路原理图（教学清晰版）">
+        </a>
+        <div class="fig-caption">图 2-3：LED48 带隙基准模块（<code>led_bg</code>）四大功能分区教学清晰版原理图（点击可全屏查看）</div>
+        <div class="fig-actions">
+          <a class="btn" href="assets/ai-analog/bandgap_led_bg_intuitive.svg" target="_blank" rel="noopener">新窗口查看大图 ↗</a>
+          <a class="btn" href="assets/ai-analog/bandgap_led_bg_intuitive.svg" download>下载矢量 SVG ↓</a>
+        </div>
+      </div>
+
+      <div class="formula-box">
+        <div class="formula-eq">ΔV<sub>BE</sub> = (kT / q) · ln(N) &nbsp;&nbsp;(N = 8) &nbsp;&nbsp;·&nbsp;&nbsp; V<sub>REF</sub> = V<sub>BE</sub>(Q<sub>OUT</sub>) + K · (kT / q) · ln(N) &nbsp;&nbsp;·&nbsp;&nbsp; TC = [(V<sub>max</sub> − V<sub>min</sub>) / (V<sub>typ</sub> · ΔT)] × 10⁶ (ppm/°C)</div>
+      </div>
+
+      <p>当前前仿阶段已完成 <strong>11 个 PVT 工艺角 × 2 阶段（冷启动 + 0.7 V 掉电重启）= 22 组瞬态实测</strong>（真实 <code>led_por</code> 驱动 <code>START</code>，50 µs 上电斜坡，5 pF 负载），同时如实列出距离完整流片签核尚待补齐的 7 项验证缺口：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>仿真与验证项目</th><th>状态</th><th>LED48 实测数据 / 缺口说明</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>冷启动与掉电重启瞬态（22 组 PVT）</td><td><span class="badge badge-pass">已通过</span></td><td><strong>22/22 全部通过</strong>，稳态纹波 <code>&lt; 12.1 nV</code>，重复性良好</td></tr>
+            <tr><td>基准电压 <code>VREF</code>（典型与全 PVT）</td><td><span class="badge badge-pass">已有</span></td><td><code>tt/27°C/3.3V</code> 为 <strong><code>1.2336 V</code></strong>；<code>tt/3.3V</code> 下 <code>-40～125°C</code> 为 <code>1.2242～1.2378 V</code>（三点估算温漂约 <code>67 ppm/°C</code>）；全 11 角为 <strong><code>1.2116～1.2604 V</code></strong>（未修调约 <code>±2.0%</code>）</td></tr>
+            <tr><td>线性调整率（<code>3.0 V → 5.0 V</code>）</td><td><span class="badge badge-pass">已有</span></td><td><code>tt/27°C</code> 下 <code>1.2330 → 1.2369 V</code>（变化 <code>3.90 mV</code>，约 <code>1.95 mV/V</code>）</td></tr>
+            <tr><td>偏置电流 <code>IBIAS</code> 与总静态电流</td><td><span class="badge badge-pass">已有</span></td><td><code>tt/27°C/3.3V</code>：<code>IBIAS = 15.80 µA</code>（3.3 V 全角 <code>14.83～16.94 µA</code>）；<code>Itotal = 105.2 µA</code>（3.3 V 全角 <code>95.7～118.2 µA</code>，5.0 V 为 <code>158.4 µA</code>）</td></tr>
+            <tr><td>建立时间（±1%）与粗略 <code>READY</code></td><td><span class="badge badge-pass">已有</span></td><td>±1% 建立时间典型 <strong><code>13.16 µs</code></strong>（全 22 组 <code>6.55～29.89 µs</code>）；<code>READY</code> 在 <code>0.87～1.26 µs</code> 拉高（此时 <code>VREF</code> 达稳态 <code>51.0%～83.2%</code>）</td></tr>
+            <tr><td>连续 DC 扫温 / AC-STB 环路稳定性</td><td><span class="badge badge-gap">待补齐</span></td><td>缺精细步长抛物线温漂曲线与全 PVT 下开环增益 / GBW / PM / GM</td></tr>
+            <tr><td>PSRR / 输出噪声 / 蒙特卡洛（MC）</td><td><span class="badge badge-gap">待补齐</span></td><td>缺 PSRR 频响、积分噪声（<code>µVrms</code>）及工艺+失配 3σ 分布与修调位数评估</td></tr>
+            <tr><td>慢上电（1～10 ms）/ 负载瞬态 / PEX 后仿</td><td><span class="badge badge-gap">待补齐</span></td><td>缺慢斜坡防零态死锁测试、负载阶跃恢复及前后仿寄生偏差对比</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4 id="dfl">2.2.3 电路设计阶段的 DFL / DFM / DFT 前置协同</h4>
+      <p>在 AI 辅助模拟设计中，必须在<strong>电路设计与网表阶段就把 DFL / DFM / DFT 规则前置固化</strong>，避免前端参数不合理导致后端面积暴涨、匹配恶化或量产无法修调测试：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>前置维度</th><th>前端电路设计核心动作</th><th>解决的后端/量产痛点</th><th>AI 可承担的自动化检查</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>DFL（面向版图）</strong></td>
+              <td>匹配组统一沟道长度 L 与指宽、选用偶数倍 <code>m</code> 与规则 <code>nf</code>；网表源码显式标注匹配分组（<code>bias / input / active_load / ptat / ptat_cascode / emitter_array</code>）；无源器件与 <code>2×2 µm</code> PNP 单元化（构成 <code>5×5</code> 矩阵）</td>
+              <td>消除管子孤立摆放、源漏无法共享、匹配环境不一致，杜绝版图 AI 盲猜匹配关系</td>
+              <td>自动扫描网表尺寸规整度与匹配组标注完整性</td>
+            </tr>
+            <tr>
+              <td><strong>DFM（面向制造）</strong></td>
+              <td>关键模拟管避开最小特征尺寸以抑制失配；基于全 PVT 与蒙特卡洛（3σ）量化未修调离散度（如 Bandgap 全 11 角约 <code>±2.0%</code>）；前端直接输出各支路最大电流并按 <strong>2 倍 EM 余量</strong>下发线宽与多孔约束</td>
+              <td>降低工艺波动带来的良率跌落，预防电迁移失效与单孔过孔断路</td>
+              <td>批处理 PVT/MC 统计，自动生成支路最大电流与线宽约束表</td>
+            </tr>
+            <tr>
+              <td><strong>DFT（面向测试）</strong></td>
+              <td>为 <code>VREF / IBIAS / READY</code> 规划模拟测试总线（ATB）或高阻缓冲测试口；前置预留数字修调电阻网络与 OTP 接口位数/步进；设计 <code>MDIS</code> 关断下拉与 <code>MREADYCLR</code> 强制清零逻辑</td>
+              <td>解决晶圆测试（CP）测不到内部基准、无法修调、待机与掉电复测状态不可控</td>
+              <td>自动核对测试/复位模式仿真覆盖率与关断漏电指标</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2.3 版图设计：子模块自主定制与系统级集成</h3>
+      <p><strong>子模块自主定制版图</strong>通过版图 Skill 将模拟匹配经验变为刚性约束：匹配管共质心/叉指阵列且共享源漏、5×5 PNP 共享集电极环、严禁单孔过孔、匹配电阻禁跨线并包覆完整保护环。<strong>系统级版图设计</strong>则将自主定制核心与调用现有成熟 IO 库（如四角电源转角单元 <code>IO4_PCORNERR_D5</code>）有机结合，构建 45° 切角单层连续闭合电源/地环路并按最大电流预留 2 倍余量。</p>
+
+      <div class="grid-2">
+        <div class="fig-card">
+          <img src="assets/ai-analog/bandgap_v9_layout.png" alt="Bandgap DFL强化版定制版图 v9">
+          <div class="fig-caption">图 2-4：Bandgap（<code>led_bg</code>）最新 DFL 强化版定制版图（v9，0 单孔过孔，10 道连续保护环）</div>
+        </div>
+        <div class="fig-card">
+          <img src="assets/ai-analog/full_array_nominal.png" alt="LED48 48通道全阵列标称工况仿真结果">
+          <div class="fig-caption">图 2-5：LED48 48 通道全阵列标称工况系统级仿真结果</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Bandgap 版图版本对比</th><th>签核通过版（<code>led48_sub_lvs_signoff</code>）</th><th>最新 DFL 强化版（<code>led48_bg_v9</code>）</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>总尺寸</td><td><code>150.1 × 138.1 µm</code></td><td><code>208.24 × 169.24 µm</code>（功能核心 <code>186.77 × 134.55 µm</code>）</td></tr>
+            <tr><td>结构与匹配特征</td><td>子模块面积收敛与全互联</td><td>147 个器件单元、9 个匹配组（共质心/叉指、源漏共享）、5×5 共享集电极 PNP、10 道连续保护环</td></tr>
+            <tr><td>过孔可靠性</td><td>满足基础连接规则</td><td><strong>0 单孔过孔</strong>（794 个 V1 / 402 个 V2 / 102 个 V3 均为多孔阵列）</td></tr>
+            <tr><td>物理验证状态</td><td><span class="badge badge-pass">官方 Calibre LVS 通过（无虚拟连接）+ 0 DRC</span></td><td>内部几何 0 短路/0 开路；<span class="badge badge-gap">官方 Calibre LVS/DRC 与 PEX 后仿待补跑</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <!-- 第三章 -->
+    <article class="section-card" id="ch3">
+      <h2>第三章：传统前后端设计验证全流程与 AI 能力边界评估</h2>
+
+      <h3>3.1 传统模拟/混合信号芯片前后端 12 步全流程全景</h3>
+      <p>一颗标准模拟/混合信号芯片从规格到流片（Spec to GDS）包含<strong>前端设计验证（6 步）</strong>与<strong>后端版图签核（6 步）</strong>：</p>
+      <div class="pipe-grid">
+        <div class="pipe-step"><strong>FE · 01</strong>规格与架构拆解</div>
+        <div class="pipe-step"><strong>FE · 02</strong>行为级建模</div>
+        <div class="pipe-step"><strong>FE · 03</strong>拓扑与初版尺寸</div>
+        <div class="pipe-step"><strong>FE · 04</strong>原理图与网表</div>
+        <div class="pipe-step"><strong>FE · 05</strong>前仿与 PVT/MC</div>
+        <div class="pipe-step"><strong>FE · 06</strong>模数混合仿真</div>
+      </div>
+      <div class="pipe-grid">
+        <div class="pipe-step be"><strong>BE · 07</strong>顶层 Floorplan</div>
+        <div class="pipe-step be"><strong>BE · 08</strong>子模块定制版图</div>
+        <div class="pipe-step be"><strong>BE · 09</strong>顶层拼接与 IO 环</div>
+        <div class="pipe-step be"><strong>BE · 10</strong>DRC / LVS / ERC</div>
+        <div class="pipe-step be"><strong>BE · 11</strong>PEX 与后仿对比</div>
+        <div class="pipe-step be"><strong>BE · 12</strong>最终签核与流片</div>
+      </div>
+
+      <h4>（一）前端设计验证流程（Front-End）× AI 覆盖度与效果评估</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>传统流程环节</th><th>核心工作内容</th><th>AI 覆盖度</th><th>实际效果与实战评价</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1. 规格定义与系统架构拆解</td><td>顶层指标分解、模块预算分配、功耗/面积/启动时序规划</td><td><span class="badge badge-mid">40% ～ 60%</span></td><td><strong>良好</strong>：擅长指标拆解、预算核算与框图绘制；架构创新与商业风险拍板仍需资深架构师主导。</td></tr>
+            <tr><td>2. 行为级建模与系统仿真</td><td>编写 Verilog-A / 行为模型，验证环路与系统时序</td><td><span class="badge badge-high">70% ～ 85%</span></td><td><strong>优秀</strong>：建模极快、语法熟练，能迅速搭建顶层闭环环境；需人工复核非理想效应是否充分。</td></tr>
+            <tr><td>3. 拓扑选型与初版尺寸</td><td>经典拓扑选型、手算初版 W/L 与 DFL/DFM/DFT 前置规划</td><td><span class="badge badge-mid">50% ～ 70%</span></td><td><strong>中等偏上</strong>：结合 9,392 套参考库与 Razavi-Bench 门控，常规模块可快速给初版并同步规划规则倍数与测试口；极端创新拓扑仍靠专家直觉。</td></tr>
+            <tr><td>4. 原理图绘制与网表管理</td><td>规范化原理图、匹配组/EM 约束标注（DFL/DFM）与 OA 注册</td><td><span class="badge badge-high">65% ～ 80%</span></td><td><strong>良好</strong>：网表组织、匹配组显式标注与自动审计准确度高；复杂原理图美观度需模板或人工微调。</td></tr>
+            <tr><td>5. 前仿验证（PVT / MC 等）</td><td>参数化测试平台、全工艺角批量仿真、数据统计与出表</td><td><span class="badge badge-pass">80% ～ 90%</span></td><td><strong>非常优秀（ROI 最高）</strong>：批量跑 22+ 组 PVT、自动提取指标并制表几乎可全自动完成，大幅减少翻波形漏检。</td></tr>
+            <tr><td>6. 模数混合仿真（AMS）</td><td>模拟核心与数字控制协同验证、上下电握手与接口时序</td><td><span class="badge badge-mid">50% ～ 65%</span></td><td><strong>中等偏上</strong>：擅长数字激励与断言核对；遇到仿真不收敛或复杂跨域时序竞争需人工调参。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4>（二）后端版图与物理签核流程（Back-End）× AI 覆盖度与效果评估</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>传统流程环节</th><th>核心工作内容</th><th>AI 覆盖度</th><th>实际效果与实战评价</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>7. 芯片级布局规划（Floorplan）</td><td>整片尺寸分配、模块包络、电源域隔离与通道预留</td><td><span class="badge badge-mid">40% ～ 60%</span></td><td><strong>良好</strong>：面积核算与边界冲突检查精准；封装键合、热分布与敏感隔离全局权衡需专家把关。</td></tr>
+            <tr><td>8. 子模块全定制模拟版图</td><td>共质心/叉指阵列、源漏共享、保护环、零单孔 DFL 落地</td><td><span class="badge badge-high">60% ～ 75%</span></td><td><strong>中等偏上（强依赖 Skill）</strong>：规则清晰时可稳定产出高质量甚至接近签核版（如 Bandgap v9 零单孔）；无规则约束则易画散。</td></tr>
+            <tr><td>9. 顶层拼接、电源环与 IO 集成</td><td>调用成熟 IO 库与转角单元、45° 闭合电源环、全局绕线</td><td><span class="badge badge-gap">35% ～ 55%</span></td><td><strong>两极分化</strong>：IO 复用与规则电源环表现优秀；但<strong>高密度跨模块顶层绕线的最后拥塞收敛仍是明显短板</strong>，常需确定性算法或人工收尾。</td></tr>
+            <tr><td>10. 物理验证（DRC / LVS / ERC）</td><td>运行权威签核工具、定位违规坐标并迭代修复</td><td><span class="badge badge-high">60% ～ 80%</span></td><td><strong>良好</strong>：批处理调用 Calibre 与修复常规间距/连通性错误效率极高；极少数深层耦合或虚拟连接隐患需专家兜底。</td></tr>
+            <tr><td>11. 寄生提取与后仿（PEX）</td><td>抽取 RC 寄生网表、前后仿指标对比与瓶颈节点扫描</td><td><span class="badge badge-high">65% ～ 80%</span></td><td><strong>良好</strong>：非常适合 AI 自动比对曲线与扫描高阻/高耦合寄生网络；大面积重构仍需人机协同决策。</td></tr>
+            <tr><td>12. 流片交付与最终签核</td><td>最终 GDS 核查、签核清单逐项关闭与流片放行评审</td><td><span class="badge badge-human">20% ～ 30%</span></td><td><strong>仅限辅助</strong>：AI 确保核对清单无遗漏；<strong>最终流片责任与放行决策必须 100% 由人类专家承担</strong>。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>3.2 核心优势、瓶颈与演进趋势</h3>
+      <ul>
+        <li><strong>三大高价值优势</strong>：大批量 PVT 仿真自动化、Skill 驱动的规则化版图与 DFL 全覆盖审计、近万套参考电路秒级检索与知识沉淀。</li>
+        <li><strong>三大现实瓶颈</strong>：高密度顶层绕线拥塞收敛困难、缺乏深层寄生/热/应力/ESD 物理直觉、长流程上下文漂移与隐蔽性“假通过”风险。</li>
+        <li><strong>演进方向</strong>：企业经验资产化（Skill 化）、“大模型推理 + 确定性引擎”解耦、以及“规划-执行-审计”多智能体分离。</li>
+      </ul>
+      <div class="callout-note">
+        <strong>讲师口播要点（第三章小结）</strong>
+        不要神化 AI，以为明天就能一键出 GDS 替代模拟工程师；也不要低估它。它现在最像一个不知疲倦、脚本极熟、执行力极强的初级到中级协同工程师——前提是把规则写清楚，并且在关键节点有人盯着验收。
+      </div>
+    </article>
+
+    <!-- 第四章 -->
+    <article class="section-card" id="ch4">
+      <h2>第四章：人机协同高阶方法论与工程落地闭环</h2>
+
+      <h3>4.1 从 AI 输出到传统 EDA 物理签核的四个强制关口</h3>
+      <ol>
+        <li><strong>标准库交付（OA / GDS）</strong>：所有 AI 产出必须落盘为规范的 OA 单元视图或标准 GDS，确保工程师随时可用 Virtuoso / KLayout 接管微调；</li>
+        <li><strong>权威物理验证</strong>：严禁仅凭脚本自检宣称通过，必须经过官方 Calibre DRC 与禁用虚拟连接的严格 LVS 签核；</li>
+        <li><strong>PEX 寄生回灌后仿</strong>：抽取真实 RC 网表重跑关键指标，量化前后仿偏差；</li>
+        <li><strong>增量人工微调与经验反哺</strong>：人工化解最后少量顽固 DRC 或拥塞后，将教训反向写入 Skill 文档，形成正向飞轮。</li>
+      </ol>
+
+      <h3>4.2 “规划-执行-监督”多智能体与专家协同四条铁律</h3>
+      <div class="flow-diagram">
+        <div class="flow-box">
+          <div class="flow-box-title">1. 规则先行</div>
+          <p>每次发现电路或版图不符合团队规范，先更新 Skill 再让 AI 重做，避免重复踩坑。</p>
+        </div>
+        <div class="flow-box purple">
+          <div class="flow-box-title">2. 分阶段门控</div>
+          <p>子模块逐个完成 LVS/DRC 签核后再进顶层拼接，绝不把问题堆到顶层一起爆发。</p>
+        </div>
+        <div class="flow-box amber">
+          <div class="flow-box-title">3. 超时熔断监管</div>
+          <p>对耗时仿真与绕线设明确时间上限，卡死即终止并切换策略，严控算力与 Token 成本。</p>
+        </div>
+        <div class="flow-box emerald">
+          <div class="flow-box-title">4. 定期压缩上下文</div>
+          <p>长周期项目适时总结并精简历史上下文，防止智能体注意力涣散与规则遗忘。</p>
+        </div>
+      </div>
+
+      <h3>4.3 研发团队引入 AI 辅助模拟设计的三阶段落地路径</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>落地阶段</th><th>周期建议</th><th>核心切入点</th><th>验收标志</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>第一阶段：单点试点期</td><td>2 ～ 4 周</td><td>选 1 个典型模块（如 Bandgap / LDO），打通 Spectre 批处理仿真与自动报告</td><td>PVT 仿真与出图效率显著提升，指标与人工核对完全一致</td></tr>
+            <tr><td>第二阶段：规范沉淀期</td><td>1 ～ 2 个月</td><td>打通 OA / SKILL / KLayout 桥接，将团队 DFL/DFM/DFT 红线写成专属 Skill</td><td>AI 能按团队规范输出首版子模块版图并通过几何预检</td></tr>
+            <tr><td>第三阶段：体系协同期</td><td>持续演进</td><td>建立“自研核心 + 成熟 IO 库”顶层协同与团队参考电路知识库</td><td>形成可复用的“规划-执行-监督”模拟研发流水线</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout-note">
+        <strong>讲师口播要点（总结寄语）</strong>
+        AI 时代，模拟芯片设计的护城河并没有消失，而是发生了迁移——过去看谁手动画得快、谁个人记住的经验多；未来看哪支团队能最快把自己的电路直觉、版图红线和验证标准，变成 AI 能听懂、能执行、能闭环的工程体系。
+      </div>
+    </article>
+
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© 2026 zhongbo1127 · Analog &amp; Mixed-Signal IC Design Blog</span>
+      <span>
+        <a href="index.html">首页</a> ·
+        <a href="pll-jitter.html">PLL &amp; Jitter</a> ·
+        <a href="dcdc.html">DC/DC</a> ·
+        <a href="sar-adc.html">SAR ADC</a> ·
+        <a href="ldo.html">LDO</a> ·
+        <a href="https://zhongbo1127.github.io/led48/" target="_blank" rel="noopener">LED48 Project</a>
+      </span>
+    </div>
+  </footer>
+
+</body>
+</html>

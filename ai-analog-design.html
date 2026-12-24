@@ -253,21 +253,22 @@
         <div class="formula-eq">ΔV<sub>BE</sub> = (kT / q) · ln(N) &nbsp;&nbsp;(N = 8) &nbsp;&nbsp;·&nbsp;&nbsp; V<sub>REF</sub> = V<sub>BE</sub>(Q<sub>OUT</sub>) + K · (kT / q) · ln(N) &nbsp;&nbsp;·&nbsp;&nbsp; TC = [(V<sub>max</sub> − V<sub>min</sub>) / (V<sub>typ</sub> · ΔT)] × 10⁶ (ppm/°C)</div>
       </div>
 
-      <p>当前前仿阶段已完成 <strong>11 个 PVT 工艺角 × 2 阶段（冷启动 + 0.7 V 掉电重启）= 22 组瞬态实测</strong>（真实 <code>led_por</code> 驱动 <code>START</code>，50 µs 上电斜坡，5 pF 负载），同时如实列出距离完整流片签核尚待补齐的 7 项验证缺口：</p>
+      <p>当前前仿阶段已完成 <strong>22 组 PVT 冷/热重启瞬态</strong>以及<strong>连续 DC 扫温、全 9 角 STB 环路稳定性、PSRR、输出噪声、5 ms 慢斜坡上电与负载阶跃</strong>全部 Spectre 表征（完整实测曲线与签核证据见 <a href="#bg-closed-loop"><strong>第五章 Bandgap 全流程闭环 →</strong></a>）：</p>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>仿真与验证项目</th><th>状态</th><th>LED48 实测数据 / 缺口说明</th></tr>
+            <tr><th>仿真与验证项目</th><th>状态</th><th>LED48 实测数据 / 说明</th></tr>
           </thead>
           <tbody>
-            <tr><td>冷启动与掉电重启瞬态（22 组 PVT）</td><td><span class="badge badge-pass">已通过</span></td><td><strong>22/22 全部通过</strong>，稳态纹波 <code>&lt; 12.1 nV</code>，重复性良好</td></tr>
-            <tr><td>基准电压 <code>VREF</code>（典型与全 PVT）</td><td><span class="badge badge-pass">已有</span></td><td><code>tt/27°C/3.3V</code> 为 <strong><code>1.2336 V</code></strong>；<code>tt/3.3V</code> 下 <code>-40～125°C</code> 为 <code>1.2242～1.2378 V</code>（三点估算温漂约 <code>67 ppm/°C</code>）；全 11 角为 <strong><code>1.2116～1.2604 V</code></strong>（未修调约 <code>±2.0%</code>）</td></tr>
-            <tr><td>线性调整率（<code>3.0 V → 5.0 V</code>）</td><td><span class="badge badge-pass">已有</span></td><td><code>tt/27°C</code> 下 <code>1.2330 → 1.2369 V</code>（变化 <code>3.90 mV</code>，约 <code>1.95 mV/V</code>）</td></tr>
-            <tr><td>偏置电流 <code>IBIAS</code> 与总静态电流</td><td><span class="badge badge-pass">已有</span></td><td><code>tt/27°C/3.3V</code>：<code>IBIAS = 15.80 µA</code>（3.3 V 全角 <code>14.83～16.94 µA</code>）；<code>Itotal = 105.2 µA</code>（3.3 V 全角 <code>95.7～118.2 µA</code>，5.0 V 为 <code>158.4 µA</code>）</td></tr>
-            <tr><td>建立时间（±1%）与粗略 <code>READY</code></td><td><span class="badge badge-pass">已有</span></td><td>±1% 建立时间典型 <strong><code>13.16 µs</code></strong>（全 22 组 <code>6.55～29.89 µs</code>）；<code>READY</code> 在 <code>0.87～1.26 µs</code> 拉高（此时 <code>VREF</code> 达稳态 <code>51.0%～83.2%</code>）</td></tr>
-            <tr><td>连续 DC 扫温 / AC-STB 环路稳定性</td><td><span class="badge badge-gap">待补齐</span></td><td>缺精细步长抛物线温漂曲线与全 PVT 下开环增益 / GBW / PM / GM</td></tr>
-            <tr><td>PSRR / 输出噪声 / 蒙特卡洛（MC）</td><td><span class="badge badge-gap">待补齐</span></td><td>缺 PSRR 频响、积分噪声（<code>µVrms</code>）及工艺+失配 3σ 分布与修调位数评估</td></tr>
-            <tr><td>慢上电（1～10 ms）/ 负载瞬态 / PEX 后仿</td><td><span class="badge badge-gap">待补齐</span></td><td>缺慢斜坡防零态死锁测试、负载阶跃恢复及前后仿寄生偏差对比</td></tr>
+            <tr><td>冷启动与掉电重启瞬态（22 组 PVT）</td><td><span class="badge badge-pass">已通过</span></td><td><strong>22/22 全部通过</strong>，稳态纹波 <code>&lt; 12.1 nV</code>，±1% 建立时间 <code>13.16 µs</code>（全角 <code>6.55～29.89 µs</code>）</td></tr>
+            <tr><td>基准电压 <code>VREF</code> 与线性调整率</td><td><span class="badge badge-pass">已完成</span></td><td><code>tt/27°C/3.3V</code> 为 <strong><code>1.2336 V</code></strong>；全 11 角 <code>1.2116～1.2604 V</code>（未修调约 <code>±2.0%</code>）；线性调整率 <code>1.95 mV/V</code>（<code>3.0→5.0 V</code>）</td></tr>
+            <tr><td>偏置电流 <code>IBIAS</code> 与总静态电流</td><td><span class="badge badge-pass">已完成</span></td><td><code>tt/27°C/3.3V</code>：<code>IBIAS = 15.80 µA</code>；<code>Itotal = 105.2 µA</code>（3.3 V 全角 <code>95.7～118.2 µA</code>）</td></tr>
+            <tr><td>连续 DC 扫温（<code>-40～125°C</code>，步长 2°C）</td><td><span class="badge badge-pass">已完成</span></td><td><code>tt</code> 温漂 <strong><code>75.58 ppm/°C</code></strong>（<code>ss: 95.65</code>，<code>ff: 68.09 ppm/°C</code>）· <a href="#bg-closed-loop">看曲线 →</a></td></tr>
+            <tr><td>AC / STB 环路稳定性（全 9 组 PVT）</td><td><span class="badge badge-pass">已通过</span></td><td><code>tt/27°C</code>：DC Gain <strong><code>78.22 dB</code></strong>、<code>UGF = 551.4 kHz</code>、<strong><code>PM = 86.20°</code></strong>、<strong><code>GM = 32.29 dB</code></strong>（全 9 角 <code>PM = 82.8°～89.4°</code>）· <a href="#bg-closed-loop">看波特图 →</a></td></tr>
+            <tr><td>电源抑制比（PSRR）与输出噪声 PSD</td><td><span class="badge badge-pass">已完成</span></td><td><code>tt</code> DC PSRR <strong><code>60.60 dB</code></strong>（<code>1 kHz: 46.45 dB</code>）；积分噪声 <code>10 Hz–100 kHz = 631.2 µVrms</code>（<code>1 Hz–10 MHz = 767.3 µVrms</code>）· <a href="#bg-closed-loop">看频谱 →</a></td></tr>
+            <tr><td>5 ms 慢斜坡上电与 <code>10 µA</code> 负载阶跃</td><td><span class="badge badge-pass">已完成</span></td><td>5 ms 慢斜坡（真实 POR）<strong>零死锁通过</strong>（<code>VREF = 1.2314 V</code>）；<code>10 µA</code> 直接脉冲跌落 <code>521.5 mV</code> 后稳定恢复 · <a href="#bg-closed-loop">看波形 →</a></td></tr>
+            <tr><td>蒙特卡洛（MC）3σ 失配统计</td><td><span class="badge badge-gap">待专项补跑</span></td><td>模型库已核实含 <code>mc / bjt_mc / res_mc</code> 统计段，待建专项 200+ 次 MC 与修调定标网表</td></tr>
+            <tr><td>寄生参数提取与后仿（PEX）</td><td><span class="badge badge-human">已跳过</span></td><td>按项目节奏跳过；且当前环境不含 Calibre xRC 规则文件与 <code>qrc</code> 可执行程序，如实标注</td></tr>
           </tbody>
         </table>
       </div>

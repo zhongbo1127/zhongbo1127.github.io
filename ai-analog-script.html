@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>讲师口播讲稿 · AI 赋能模拟电路与版图设计 · zhongbo1127</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif; }
+    .script-page h2 { font-size: 20px; color: #0f172a; margin-bottom: 12px; border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; }
+    .script-page p { font-size: 15px; line-height: 1.85; color: #1e293b; margin-bottom: 12px; }
+    .cue {
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      border-radius: 0 8px 8px 0;
+      padding: 10px 14px;
+      margin: 10px 0 14px;
+      font-size: 13.5px;
+      color: #1e40af;
+    }
+    .cue strong { font-weight: 700; }
+    .time-badge {
+      display: inline-block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    @page { size: A4; margin: 14mm; }
+    @media print {
+      .topbar, .hero-actions, footer { display: none !important; }
+      .section-card { box-shadow: none; border: none; padding: 0; margin: 12px 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="ai-analog-design.html" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>讲师专用口播讲稿 · AI 赋能模拟电路与版图设计</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#open">开场</a>
+        <a href="#s1">第一章</a>
+        <a href="#s2">第二章</a>
+        <a href="#s3">第三章</a>
+        <a href="#s4">第四章与结语</a>
+        <a href="ai-analog-design.html">对应正文页面 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="container">
+      <div class="kicker">SPEAKER NOTES · UNLISTED PRESENTER SCRIPT</div>
+      <h1>讲师口播讲稿与节奏提示</h1>
+      <p class="hero-lead">本页面为独立讲师口播稿（未在技术正文页展示，亦未在首页公开入口列出），配合《AI 赋能模拟电路与版图设计》专题页面同步讲授使用，建议总时长 2.5 ～ 3 小时。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="ai-analog-design.html" target="_blank" rel="noopener">新窗口打开配套技术页面 ↗</a>
+        <button class="btn" onclick="window.print()">打印 / 另存讲稿 PDF</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="container script-page">
+
+    <article class="section-card" id="open">
+      <h2>开场破冰与定位说明 <span class="time-badge">0 ～ 10 min</span></h2>
+      <div class="cue"><strong>画面配合</strong>：停留在「导读与核心定位 + 培训文档大纲总览」表。</div>
+      <p>“大家好，今天我不打算带大家一行一行啃代码，因为 AI 工具和模型每个季度都在高速迭代，死记某条命令很快就会过时。”</p>
+      <p>“我更希望大家听完这半天，脑子里能留下一张清晰的全景图：在真实的模拟芯片项目里，AI 到底是怎么接进 Virtuoso、Spectre 和 Calibre 里的？它在带隙基准（Bandgap）电路、全套仿真和版图签核上真实跑出了什么结果、卡在了什么地方？以及回到各自团队后，哪些事可以放心交给 AI，哪些底线必须由资深工程师来守。”</p>
+    </article>
+
+    <article class="section-card" id="s1">
+      <h2>第一章口播：工具链、桥接层与可替换性 <span class="time-badge">35 min</span></h2>
+      <div class="cue"><strong>画面配合</strong>：依次展示「本地/远端协作卡片」与「1.4 工具分工与主流替代方案表」。</div>
+      <p>“很多同行一听 AI 画版图，第一反应就是：‘我们公司不用这套软件，或者内网不让连外网怎么办？’这张替代矩阵就是用来打消这个顾虑的。”</p>
+      <p>“大模型本身不可能像人一样拿鼠标点菜单，真正让它落地的是中间那层纯文本桥接——用 OA、SKILL、命令行工具驱动版图，用批处理网表跑 Spectre 仿真，用 Calibre 和 KLayout Python 回传结构化报告。不管是换成国产 EDA 平台，还是换成企业内网私有化部署的模型，只要把‘命令行调用 + 结构化报告回传’这层桥接打通，整套人机协同架构就可以直接平移。”</p>
+    </article>
+
+    <article class="section-card" id="s2">
+      <h2>第二章口播：LED48 架构、Bandgap 闭环与 DFL/DFM/DFT <span class="time-badge">65 min</span></h2>
+      <div class="cue"><strong>画面配合</strong>：重点停留于「图 2-3 Bandgap 教学清晰版 SVG」、「2.2.3 节 4 张实测曲线 + Sign-Off 表」与「2.2.4 DFL/DFM/DFT 前置表」。</div>
+      <p>“第二章我们用一颗 48 通道 LED 驱动芯片和最经典的带隙基准（Bandgap）给大家看一个非常真实、不加滤镜的工程闭环。大家可以放大看这张重新绘制的四分区原理图，从使能偏置、两级米勒运放、三路共源共栅核心到启动与 READY 检测，电路机理一目了然。”</p>
+      <p>“在 2.2.3 节里，我们把完整的前仿实测全贴出来了：22 组 PVT 冷热重启全部通过、连续扫温温漂 75.6 ppm/°C、全 9 个工艺角 STB 相位裕度都在 82.8° 到 89.4° 之间、PSRR 和噪声频谱以及 5 毫秒慢斜坡零死锁也都实打实跑通了。同时，我们也非常坦诚地标注了蒙特卡洛 3σ 待建专项网表、PEX 因环境与项目节奏跳过——真实工程不是演示 PPT，哪些跑完了、哪些还没跑、为什么没跑，一清二楚，这才是模拟工程师该有的严谨。”</p>
+      <p>“特别提醒大家看 2.2.4 节：千万不要等电路全定死了才去想版图、良率和测试。在网表阶段就把匹配组标注清楚、把偶数倍指宽定规整、把 2 倍电迁移电流余量和测试/复位口留出来，后面版图 AI 才不会把管子画得东倒西歪。最后系统集成也不是全从零画，而是‘自主定制核心 + 复用成熟 IO 库与转角单元’。”</p>
+    </article>
+
+    <article class="section-card" id="s3">
+      <h2>第三章口播：传统前后端 12 步流程与 AI 能力边界 <span class="time-badge">35 min</span></h2>
+      <div class="cue"><strong>画面配合</strong>：停留在「前端 6 步 + 后端 6 步 × AI 覆盖度与效果评估表」。</div>
+      <p>“讲到这里，大家就能给 AI 找准位置了。我们把传统模拟混合信号芯片的前端 6 步、后端 6 步摊开打分：目前投入产出比最高的是前仿 PVT 批处理自动化和行为级建模，能做到 70% 到 90% 覆盖；子模块版图高度依赖你有没有把经验写成清晰的 Skill 规则。”</p>
+      <p>“但大家也要清醒地看到短板：高密度复杂顶层绕线的最后拥塞收敛、深层寄生与热/ESD 物理直觉，以及最终流片放行责任，AI 现在替代不了人。所以不要神化它，以为明天就能一键出 GDS；也不要低估它。它现在最像一个不知疲倦、脚本极熟、执行力极强的初级到中级协同工程师——前提是你把规则写清楚，并且在关键节点有人盯着验收。”</p>
+    </article>
+
+    <article class="section-card" id="s4">
+      <h2>第四章口播：人机协同四条铁律与结语 <span class="time-badge">30 min</span></h2>
+      <div class="cue"><strong>画面配合</strong>：停留在「四条铁律卡片」与「三阶段落地路径表」。</div>
+      <p>“如果要把这套方法带回团队，记住四条实战铁律：第一，规则先行，发现 AI 画得不合习惯，先改 Skill 再让它重做；第二，分阶段门控，子模块逐个过 LVS/DRC 再进顶层；第三，超时熔断，卡死就停，严控算力和 Token 成本；第四，定期压缩上下文，防止长对话跑偏。”</p>
+      <p>“最后送给大家一句话：AI 时代，模拟芯片设计的护城河并没有消失，而是发生了迁移——过去是看谁手动画得快、谁个人记住的经验多；未来是看哪支团队能最快把自己的电路直觉、版图红线和验证标准，变成 AI 能听懂、能执行、能闭环的工程体系。希望今天的分享，能成为大家启动这套体系的第一块拼图。谢谢大家，下面欢迎交流提问！”</p>
+    </article>
+
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© 2026 zhongbo1127 · Presenter Script (Unlisted)</span>
+      <span><a href="ai-analog-design.html">返回技术正文页面</a></span>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -247,56 +247,85 @@
       <h2>第二章：全流程设计实战——从系统架构到子模块闭环</h2>
 
       <h3>2.1 系统架构设计（以 48 通道 LED 驱动芯片为例）</h3>
-      <p>模拟/混合信号芯片的架构设计绝不只是画一张功能框图，而是在进入任何晶体管级设计之前，把<strong>供电隔离、模式状态机、模数跨界、ESD 泄放、功耗与热预算、顶层互连、上下电时序及可测试性</strong>全部定死为刚性契约。以下结合 LED48 项目，系统列出架构设计阶段必须完成的 <strong>8 大核心交付项</strong>：</p>
+      <p>模拟/混合信号芯片的架构设计绝不只是画一张功能框图，而是在进入任何晶体管级设计之前，把<strong>供电隔离、模式状态机、模数跨界、ESD 泄放、功耗与热预算、顶层互连、上下电时序及可测试性</strong>全部定死为刚性契约。在这个阶段，AI 不是替架构师拍板，而是作为<strong>高效率的推演、核算与一致性审计伙伴</strong>，与工程师通过多轮交互把模糊需求打磨成可执行规格。</p>
 
+      <h4>2.1.1 架构设计 8 大核心交付项与人机交互分工</h4>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>架构设计交付项</th><th>必须完成的核心工作</th><th>LED48 实战落地要点与检查红线</th></tr>
+            <tr><th>架构设计交付项</th><th>必须完成的核心工作</th><th>LED48 实战落地要点与检查红线</th><th>AI 与工程师的交互协同方式</th></tr>
           </thead>
           <tbody>
             <tr>
               <td><strong>1. 电源域（Power Domain）设计与规划</strong></td>
               <td>划分常开域、高压域、模拟核心域、数字核心域与功率回流地，明确各域电压范围、稳压来源及地隔离策略</td>
               <td>划分为 <code>VCC_AON</code>（3.3～5.0 V 常开供电，供 POR / Bandgap / LDO / 高压 IO）、<code>AVDD 1.8 V / AGND</code>（低噪声模拟核心）、<code>DVDD 1.8 V / DGND</code>（数字逻辑与串行接口）及独立 <code>PGND</code>（48 路功率灌电流回流），防止大电流 <code>di/dt</code> 耦合污染模拟基准地</td>
+              <td>工程师定供电拓扑与隔离原则 → AI 自动生成电源域隔离矩阵与供电树，并反向扫描漏接的跨域隔离/钳位路径</td>
             </tr>
             <tr>
               <td><strong>2. 芯片工作模式切换与边界检查</strong></td>
               <td>定义全芯片状态机及所有合法/异常跳转条件，检查模式切换瞬间无毛刺、无过冲、无漏电</td>
               <td>覆盖 <code>Shutdown（关断待机）→ Startup（初始化）→ Active（正常恒流）→ PWM Dimming（调光切换）→ Fault（过温 OTP / 欠压 UVLO / RSET 异常保护）</code>；重点验证退饱和防电流尖峰、待机低静态漏电与退出故障后的自恢复/锁存行为</td>
+              <td>工程师口述主要工作态 → AI 自动补全完整状态跳转真值表，主动“红队追问”异常边界（如掉电瞬间来 PWM、故障叠加）并生成状态机检查清单</td>
             </tr>
             <tr>
               <td><strong>3. 数字与模拟接口（D/A Interface）设计与验证</strong></td>
               <td>规范所有跨界信号的电平域、方向、默认复位态、电平转换（Level Shifter）与断电域隔离钳位（Isolation）</td>
               <td>为控制码（使能、修调、PWM 门控）与模拟状态上报（<code>POR</code>、<code>BG READY</code>、<code>OTP_FLAG</code>）加入施密特滞回/去抖与跨时钟域同步；在 AMS 混合仿真中逐条核对接口时序、复位默认值与跨域无浮空漏电</td>
+              <td>AI 梳理全芯片 D/A 跨界信号表，自动比对数字 Verilog 端口与模拟 Spectre 网表，一键揪出命名不一致、漏加 Level Shifter 或未定义复位态</td>
             </tr>
             <tr>
               <td><strong>4. ESD 规则与芯片级防护设计</strong></td>
               <td>制定 HBM / CDM 防护目标、I/O 双二极管与电源钳位（Power Clamp）布局、跨域背靠背二极管及金属泄放线宽规则</td>
               <td>外围复用成熟 IO 单元与四角电源转角单元（<code>IO4_PCORNERR_D5</code>）形成低阻闭合泄放环；<code>AGND / DGND / PGND</code> 之间布置跨域背靠背 ESD 二极管，严防跨域放电击穿薄栅氧器件</td>
+              <td>工程师确定 HBM/CDM 等级与防护架构 → AI 负责核对所有电源/地间泄放回路是否闭合、跨域接口是否缺少串联限流电阻或二次钳位，并将 ESD 规则固化进版图 Skill</td>
             </tr>
             <tr>
               <td><strong>5. 全芯片功耗分配与热预算（Power Budget）</strong></td>
               <td>按模块拆解静态电流、动态功耗与满载功率耗散，评估结温温升并反推金属线宽与过温保护阈值</td>
               <td>锁定各模拟常开/核心模块静态预算（如 <code>Bandgap ≈ 105.2 µA @ 3.3 V</code>），核算 48 路恒流输出在最大电流与压降下的总耗散功率，直接反推顶层电源环 <strong>2 倍 EM 电流余量</strong>与 OTP 关断/回滞温度点</td>
+              <td>工程师给出系统功耗上限与封装热阻 → AI 快速建立脚本/表格预算模型，做多工况功耗与结温敏感度试算，自动导出各支路最大电流与 EM 线宽红线</td>
             </tr>
             <tr>
               <td><strong>6. 关键模块功能与顶层连接方式设计</strong></td>
               <td>冻结 POR、Bandgap、LDO、OSC、ISET、OTP、48 通道阵列、数字核与 IO 的端口契约及顶层分发拓扑</td>
               <td>敏感基准电压（<code>VREF</code>）采用高阻星型分发、严禁直接挂大负载；偏置采用电流模（<code>IBIAS</code>）远距传输以免疫片上地弹；48 路大电流输出按最短路径就近对接外围焊盘</td>
+              <td>工程师定分发策略（电压模 vs 电流模）→ AI 自动绘制系统框图（SVG / Draw.io）并生成各子模块端口规格书，作为后续电路与版图的单一事实来源</td>
             </tr>
             <tr>
               <td><strong>7. 上电与下电（Power-Up / Down）模块时序</strong></td>
               <td>定义从上电爬坡、复位释放到掉电重启（Brownout）的全流程时序图与握手条件</td>
               <td><strong>上电</strong>：<code>VCC_AON 爬坡 → POR 释放 START → Bandgap 启动并拉高 READY → 内部 LDO 与偏置树建立 → OSC 起振 &amp; 数字解锁 → 48 通道软启动</code>；<strong>下电/掉电</strong>：先关断功率输出，再由 <code>ENB</code> 触发 <code>MDIS</code> 将 <code>VREF</code> 放至 <code>AGND</code>、<code>MREADYCLR</code> 清零 <code>READY</code>，确保 0.7 V 掉电重启零死锁</td>
+              <td>工程师定义握手先后关系 → AI 快速编写 Verilog-A 行为级顶层模型并自动生成上下电/掉电时序仿真脚本，在晶体管设计前就验证全链无死锁、无竞争冒险</td>
             </tr>
             <tr>
               <td><strong>8. 时钟/复位分配与顶层 DFT/修调架构</strong></td>
               <td>统一规划片内时钟源、复位同步树、模拟测试总线（ATB）及 OTP/熔丝修调接口</td>
               <td>为 <code>VREF / IBIAS / OSC</code> 预留高阻缓冲测试复用口与数字修调码位宽，确保晶圆测试（CP）阶段能高效完成精度筛选与修调定标</td>
+              <td>AI 依据各模块工艺角离散度自动测算所需修调位数与步进，起草 CP 测试模式表与 ATB 复用开关清单，供工程师评审定案</td>
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <h4>2.1.2 架构设计阶段的“人机交互”实战模式（AI 能和工程师一起做什么）</h4>
+      <div class="flow-diagram">
+        <div class="flow-box">
+          <div class="flow-box-title">1. 规格澄清与“红队质询”</div>
+          <p>工程师口述需求，AI 反向追问遗漏边界（如 0.7 V 掉电重启、最慢上电斜坡、开/短路故障、热关断回滞），在画图前把隐性风险暴露出来。</p>
+        </div>
+        <div class="flow-box purple">
+          <div class="flow-box-title">2. 多方案权衡与快速预算试算</div>
+          <p>AI 快速对比不同电源域、偏置分发与修调方案的功耗、面积和外围成本，自动算清 48 通道满载功耗与结温，辅助工程师做架构拍板。</p>
+        </div>
+        <div class="flow-box emerald">
+          <div class="flow-box-title">3. 框图与 Verilog-A 行为模型联产</div>
+          <p>对齐架构后，AI 同步产出矢量系统框图、端口契约表与 Verilog-A 顶层行为模型，不画一颗管子就能先跑通上下电与模式切换闭环。</p>
+        </div>
+        <div class="flow-box amber">
+          <div class="flow-box-title">4. 跨文档一致性自动审计</div>
+          <p>AI 交叉比对“框图 ↔ 端口表 ↔ 电源域矩阵 ↔ 测试清单”，自动拦截命名漂移、漏加电平转换或未定义复位态，锁定后下发子模块。</p>
+        </div>
       </div>
 
       <div class="grid-2">

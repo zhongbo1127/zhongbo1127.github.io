@@ -266,7 +266,7 @@
               <td><strong>2. 芯片工作模式切换与边界检查</strong></td>
               <td>定义全芯片状态机及所有合法/异常跳转条件，检查模式切换瞬间无毛刺、无过冲、无漏电</td>
               <td>覆盖 <code>Shutdown（关断待机）→ Startup（初始化）→ Active（正常恒流）→ PWM Dimming（调光切换）→ Fault（过温 OTP / 欠压 UVLO / RSET 异常保护）</code>；重点验证退饱和防电流尖峰、待机低静态漏电与退出故障后的自恢复/锁存行为</td>
-              <td>工程师口述主要工作态 → AI 自动补全完整状态跳转真值表，主动“红队追问”异常边界（如掉电瞬间来 PWM、故障叠加）并生成状态机检查清单</td>
+              <td>工程师口述主要工作态 → AI 自动补全完整状态跳转真值表，由审计 Agent 主动复核异常边界（如掉电瞬间来 PWM、故障叠加）并生成状态机检查清单</td>
             </tr>
             <tr>
               <td><strong>3. 数字与模拟接口（D/A Interface）设计与验证</strong></td>
@@ -311,8 +311,8 @@
       <h4>2.1.2 架构设计阶段的“人机交互”实战模式（AI 能和工程师一起做什么）</h4>
       <div class="flow-diagram">
         <div class="flow-box">
-          <div class="flow-box-title">1. 规格澄清与“红队质询”</div>
-          <p>工程师口述需求，AI 反向追问遗漏边界（如 0.7 V 掉电重启、最慢上电斜坡、开/短路故障、热关断回滞），在画图前把隐性风险暴露出来。</p>
+          <div class="flow-box-title">1. 规格澄清与审计 Agent 复核</div>
+          <p>工程师口述需求，由审计 Agent 逐项复核遗漏边界（如 0.7 V 掉电重启、最慢上电斜坡、开/短路故障、热关断回滞），在画图前把隐性风险暴露出来。</p>
         </div>
         <div class="flow-box purple">
           <div class="flow-box-title">2. 多方案权衡与快速预算试算</div>

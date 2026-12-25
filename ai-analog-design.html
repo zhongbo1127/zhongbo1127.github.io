@@ -11,24 +11,30 @@
   <link rel="stylesheet" href="style.css">
   <style>
     body { font-family: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif; }
-    .ai-page h2 { font-size: 22px; color: #0f172a; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
-    .ai-page h3 { font-size: 17px; color: #1e3a8a; margin: 22px 0 10px; }
-    .ai-page h4 { font-size: 15px; color: #0f172a; margin: 16px 0 8px; }
-    .ai-page p { font-size: 14.5px; line-height: 1.75; color: #334155; margin-bottom: 12px; }
-    .ai-page ul, .ai-page ol { margin: 8px 0 14px 20px; color: #334155; font-size: 14.5px; line-height: 1.75; }
+    .ai-page h2 { font-size: 22px; color: #0f172a; margin-bottom: 16px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; scroll-margin-top: 84px; }
+    .ai-page h3 { font-size: 17.5px; color: #0f172a; margin: 28px 0 12px; scroll-margin-top: 84px; }
+    .ai-page h4 { font-size: 15.5px; color: #1e293b; margin: 20px 0 10px; scroll-margin-top: 84px; }
+    .section-card { scroll-margin-top: 84px; }
+    .ai-page p { font-size: 14.5px; line-height: 1.8; color: #334155; margin-bottom: 12px; }
+    .ai-page ul, .ai-page ol { margin: 8px 0 14px 20px; color: #334155; font-size: 14.5px; line-height: 1.8; }
     .ai-page li { margin-bottom: 6px; }
     .ai-page code { font-family: "JetBrains Mono", monospace; font-size: 12.8px; background: #f1f5f9; color: #0f172a; padding: 1.5px 5px; border-radius: 4px; }
+    .ai-page table td, .ai-page table th { padding: 10px 12px; line-height: 1.65; vertical-align: top; }
+    .ai-page table a { color: #0f172a; text-decoration: underline; text-decoration-color: #cbd5e1; text-underline-offset: 3px; }
+    .ai-page table a:hover { color: #2563eb; text-decoration-color: #2563eb; }
     .callout-note {
       background: #f8fafc;
-      border-left: 4px solid #2563eb;
+      border: 1px solid #e2e8f0;
+      border-left: 3px solid #64748b;
       border-radius: 0 10px 10px 0;
       padding: 14px 18px;
-      margin: 18px 0 6px;
+      margin: 16px 0 16px;
       font-size: 14px;
-      line-height: 1.7;
+      line-height: 1.75;
       color: #334155;
     }
-    .callout-note strong { color: #1e40af; display: block; margin-bottom: 4px; }
+    .callout-note strong { color: #0f172a; font-weight: 700; display: inline; }
+    .callout-note > strong:first-child { display: block; color: #0f172a; font-size: 14.5px; margin-bottom: 6px; }
     .fig-card {
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -87,7 +93,7 @@
       font-size: 12.5px;
       text-align: center;
     }
-    .pipe-step strong { display: block; color: #1e3a8a; font-size: 12px; margin-bottom: 3px; }
+    .pipe-step strong { display: block; color: #334155; font-size: 12px; margin-bottom: 3px; }
     .pipe-step.be strong { color: #065f46; }
     .ai-page table td:first-child { font-weight: 600; color: #0f172a; }
     @page { size: A4; margin: 14mm; }
@@ -114,7 +120,7 @@
         <a href="#dfl">DFL/DFM/DFT</a>
         <a href="#ch3">03 能力边界</a>
         <a href="#ch4">04 人机协同</a>
-        <a href="#bg-closed-loop">2.2.3 Bandgap IP 验证闭环</a>
+        <a href="#bg-closed-loop">Bandgap 闭环</a>
       </nav>
     </div>
   </header>

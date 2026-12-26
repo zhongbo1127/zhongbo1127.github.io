@@ -170,7 +170,7 @@
             </tr>
             <tr>
               <td><a href="#ch2"><strong>第二章：全流程设计实战——从系统架构到子模块闭环</strong></a></td>
-              <td>2.1 系统架构设计（8 大核心架构交付：电源域、模式切换、模数接口、ESD、功耗分配、模块连接、上下电时序与 DFT）· 2.2.1 参考文献、Razavi-Bench 门控与 Analog Canvas 9,392 套电路库 · 2.2.2 Bandgap 教学清晰版原理图、公式与实测汇总 · <a href="#bg-closed-loop"><strong>2.2.3 独立 IP 验证闭环（全套 Spectre 仿真曲线与版图 Sign-Off）</strong></a> · <a href="#dfl"><strong>2.2.4 电路设计阶段的 DFL / DFM / DFT 前置协同</strong></a> · <a href="#top-fp"><strong>2.3 整片电路仿真与顶层版图布局（FP 规划、顶层版图 Skill 与细节处理）</strong></a></td>
+              <td>2.1 系统架构设计（8 大核心架构交付：电源域、模式切换、模数接口、ESD、功耗分配、模块连接、上下电时序与 DFT）· 2.2.1 参考文献、Razavi-Bench 门控与 Analog Canvas 9,536 套电路库 · 2.2.2 Bandgap 教学清晰版原理图、V1 vs V9 版图演进对比与实测汇总 · <a href="#bg-closed-loop"><strong>2.2.3 独立 IP 验证闭环（全套 Spectre 仿真曲线与版图 Sign-Off）</strong></a> · <a href="#dfl"><strong>2.2.4 电路设计阶段的 DFL / DFM / DFT 前置协同</strong></a> · <a href="#top-fp"><strong>2.3 整片电路仿真与顶层版图布局（FP 规划、顶层版图 Skill 与细节处理）</strong></a></td>
               <td>65 分钟</td>
             </tr>
             <tr>
@@ -345,7 +345,7 @@
       <p>为杜绝 AI“凭空编造拓扑”，电路设计阶段配置了三层知识底座：</p>
       <ul>
         <li><strong>Razavi-Bench 推理审查门控（<code>analog-razavi-gate</code>）</strong>：在尺寸计算与跑仿前强制审核电路工作区、反馈极性、启动防死锁机制与主导极点；</li>
-        <li><strong>大型本地离线参考电路库（Analog Canvas 全量库）</strong>：共收录 <strong>9,392 套</strong>完整模拟电路项目与原理图（校验 0 错误），整合 <code>AnalogGenie</code>（2,579）、社区上传（2,559）、<code>AnalogRetriever</code>（2,238）、<code>Image2Net</code>（1,182）、<code>AMS-Net</code>（734）与 <code>CircuitThink</code>（100），其中带隙基准相关参考电路达 <strong>566 套</strong>；</li>
+        <li><strong>大型本地离线参考电路库（Analog Canvas 全量库，持续更新）</strong>：最新已收录 <strong>9,536 套</strong>完整模拟电路项目与原理图（校验 0 错误），整合 <code>社区上传</code>（2,703）、<code>AnalogGenie</code>（2,579）、<code>AnalogRetriever</code>（2,238）、<code>Image2Net</code>（1,182）、<code>AMS-Net</code>（734）与 <code>CircuitThink</code>（100），其中带隙基准相关参考电路达 <strong>568 套</strong>；</li>
         <li><strong>经典模拟文献与设计知识图谱</strong>：结合 Brokaw / Banba 经典带隙架构、Razavi 模拟集成电路设计理论及内部沉淀的 <code>analog-wiki</code> 工艺角经验库。</li>
       </ul>
 
@@ -361,11 +361,65 @@
         </div>
       </div>
 
-      <div class="fig-card">
-        <a href="assets/ai-analog/bandgap_v9_layout.png" target="_blank" rel="noopener">
-          <img src="assets/ai-analog/bandgap_v9_layout.png" alt="Bandgap DFL强化版定制版图 v9">
-        </a>
-        <div class="fig-caption">图 2-3b：Bandgap（<code>led_bg</code>）对应定制版图（v9：147 器件单元、9 组匹配阵列、5×5 共享集电极 PNP、10 道连续保护环、0 单孔过孔）</div>
+      <div class="grid-2">
+        <div class="fig-card">
+          <a href="assets/ai-analog/bandgap_v1_layout.png" target="_blank" rel="noopener">
+            <img src="assets/ai-analog/bandgap_v1_layout.png" alt="Bandgap V1 早期版图">
+          </a>
+          <div class="fig-caption">图 2-3b：Bandgap（<code>led_bg</code>）<strong>V1 早期版图</strong>（<code>211.68 × 181.28 µm</code>，基础匹配与外围单环，存在多处单孔与分散摆放）</div>
+        </div>
+        <div class="fig-card">
+          <a href="assets/ai-analog/bandgap_v9_layout.png" target="_blank" rel="noopener">
+            <img src="assets/ai-analog/bandgap_v9_layout.png" alt="Bandgap V9 Skill强化版图">
+          </a>
+          <div class="fig-caption">图 2-3c：Bandgap（<code>led_bg</code>）<strong>V9 Skill 强化版图</strong>（<code>208.24 × 169.24 µm</code>，9 组共质心/源漏共享阵列、5×5 共享环 PNP、10 道保护环、0 单孔）</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>V1 vs V9 版图演进维度</th><th>V1（早期自动生成版）</th><th>V9（迭代版图 Skill 约束版）</th><th>核心区别与工程意义</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. 物理尺寸与紧凑度</strong></td>
+              <td><code>211.68 × 181.28 µm</code>（面积 <code>38,373 µm²</code>）</td>
+              <td><code>208.24 × 169.24 µm</code>（核心 <code>186.77 × 134.55 µm</code>，面积 <code>35,243 µm²</code>）</td>
+              <td>在大幅增加分组保护环与多孔过孔阵列的前提下，总面积反而进一步收敛 <strong>8.2%</strong></td>
+            </tr>
+            <tr>
+              <td><strong>2. 匹配阵列与源漏共享</strong></td>
+              <td>仅 5 组基础 MOS 匹配，部分管子分散摆放；三路 PTAT 支路处于不同半径、<code>QOUT</code> 独立分立</td>
+              <td><strong>9 组完整匹配阵列</strong>（共质心/叉指规则排布），同组严格执行<strong>源漏扩散区与接触孔共享</strong></td>
+              <td>从“能连上”跃迁到模拟匹配规范：降低源漏寄生电容，保证匹配管周边几何与应力环境一致</td>
+            </tr>
+            <tr>
+              <td><strong>3. PNP 阵列与集电极环</strong></td>
+              <td>中心 1× + 外围 8× PNP + 独立 <code>QOUT</code>，器件间存在多余空隙</td>
+              <td>统一整合为紧凑 <strong>5×5 共享集电极环 PNP 阵列</strong>，重叠共享集电极环拉至工艺最小节距</td>
+              <td>显著压缩 PNP 阵列表面积并改善片上热梯度与对称性</td>
+            </tr>
+            <tr>
+              <td><strong>4. 过孔可靠性（单孔 → 零单孔）</strong></td>
+              <td>早期布线存在多处单孔过孔连接，量产存在电迁移与断路隐患</td>
+              <td>全模块实现 <strong>0 单孔过孔</strong>（794 V1 / 402 V2 / 102 V3 全部多孔阵列）</td>
+              <td>将“严禁单孔连接”固化进版图 Skill 后的最直观良率提升</td>
+            </tr>
+            <tr>
+              <td><strong>5. 保护环与衬底隔离</strong></td>
+              <td>仅最外圈 1 道连续 P+ 衬底环（650 个接触孔），内部匹配组与电阻无独立包环</td>
+              <td>匹配 PMOS/NMOS 各自包覆完整 Tap 环 + 匹配电阻独立包环 + 最外圈整环，共 <strong>10 道连续保护环</strong></td>
+              <td>大幅增强抗衬底噪声耦合能力，落实模拟版图分组隔离红线</td>
+            </tr>
+            <tr>
+              <td><strong>6. 走线规整度与电阻禁跨线</strong></td>
+              <td>自动布线拐点多，S/D 存在 M1 绕行，可读性与可维护性一般</td>
+              <td>严控多余拐点、杜绝匹配电阻上方跨线，走线规整清晰、层次分明</td>
+              <td>直观体现“先沉淀版图 Skill、再由 AI 执行迭代”带来的工程质变</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
 
       <div class="formula-box">
@@ -601,7 +655,7 @@
           <tbody>
             <tr><td>1. 规格定义与系统架构拆解</td><td>顶层指标分解、模块预算分配、功耗/面积/启动时序规划</td><td><span class="badge badge-mid">40% ～ 60%</span></td><td><strong>良好</strong>：擅长指标拆解、预算核算与框图绘制；架构创新与商业风险拍板仍需资深架构师主导。</td></tr>
             <tr><td>2. 行为级建模与系统仿真</td><td>编写 Verilog-A / 行为模型，验证环路与系统时序</td><td><span class="badge badge-high">70% ～ 85%</span></td><td><strong>优秀</strong>：建模极快、语法熟练，能迅速搭建顶层闭环环境；需人工复核非理想效应是否充分。</td></tr>
-            <tr><td>3. 拓扑选型与初版尺寸</td><td>经典拓扑选型、手算初版 W/L 与 DFL/DFM/DFT 前置规划</td><td><span class="badge badge-mid">50% ～ 70%</span></td><td><strong>中等偏上</strong>：结合 9,392 套参考库与 Razavi-Bench 门控，常规模块可快速给初版并同步规划规则倍数与测试口；极端创新拓扑仍靠专家直觉。</td></tr>
+            <tr><td>3. 拓扑选型与初版尺寸</td><td>经典拓扑选型、手算初版 W/L 与 DFL/DFM/DFT 前置规划</td><td><span class="badge badge-mid">50% ～ 70%</span></td><td><strong>中等偏上</strong>：结合 9,536 套参考库与 Razavi-Bench 门控，常规模块可快速给初版并同步规划规则倍数与测试口；极端创新拓扑仍靠专家直觉。</td></tr>
             <tr><td>4. 原理图绘制与网表管理</td><td>规范化原理图、匹配组/EM 约束标注（DFL/DFM）与 OA 注册</td><td><span class="badge badge-high">65% ～ 80%</span></td><td><strong>良好</strong>：网表组织、匹配组显式标注与自动审计准确度高；复杂原理图美观度需模板或人工微调。</td></tr>
             <tr><td>5. 前仿验证（PVT / MC 等）</td><td>参数化测试平台、全工艺角批量仿真、数据统计与出表</td><td><span class="badge badge-pass">80% ～ 90%</span></td><td><strong>非常优秀（ROI 最高）</strong>：批量跑 22+ 组 PVT、自动提取指标并制表几乎可全自动完成，大幅减少翻波形漏检。</td></tr>
             <tr><td>6. 模数混合仿真（AMS）</td><td>模拟核心与数字控制协同验证、上下电握手与接口时序</td><td><span class="badge badge-mid">50% ～ 65%</span></td><td><strong>中等偏上</strong>：擅长数字激励与断言核对；遇到仿真不收敛或复杂跨域时序竞争需人工调参。</td></tr>
